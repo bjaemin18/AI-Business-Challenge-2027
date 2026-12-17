@@ -24,6 +24,93 @@ st.set_page_config(
 )
 
 # ---------------------------------------------------------
+# 전역 푸른 계열(Blue Theme) CSS 스타일
+# ---------------------------------------------------------
+st.markdown(
+    """
+    <style>
+    /* 전체 배경 - 아주 연한 쿨 블루 화이트 */
+    .stApp {
+        background-color: #F4F8FC;
+    }
+    /* 사이드바 배경 */
+    section[data-testid="stSidebar"] {
+        background-color: #EBF2FA;
+        border-right: 1px solid #D0E1F2;
+    }
+    /* 메인 타이틀 색상 */
+    h1, h2, h3 {
+        color: #1B3A5C;
+    }
+    /* 기본 버튼 스타일 (푸른 계열) */
+    .stButton > button {
+        background-color: #2E6DA4;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 0.55rem 1rem;
+        transition: background-color 0.2s ease;
+    }
+    .stButton > button:hover {
+        background-color: #1E4E79;
+        color: #FFFFFF;
+    }
+    /* 다운로드 버튼 */
+    .stDownloadButton > button {
+        background-color: #3A7CA5;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+    .stDownloadButton > button:hover {
+        background-color: #1E4E79;
+        color: #FFFFFF;
+    }
+    /* Metric 카드 꾸미기 */
+    div[data-testid="stMetric"] {
+        background-color: #FFFFFF;
+        border: 1px solid #CFE0F2;
+        border-radius: 10px;
+        padding: 14px 16px;
+        box-shadow: 0 2px 6px rgba(27, 58, 92, 0.05);
+    }
+    div[data-testid="stMetricLabel"] {
+        color: #4A6B8A;
+        font-weight: 600;
+    }
+    div[data-testid="stMetricValue"] {
+        color: #1B3A5C;
+    }
+    /* 로그인 전용 중앙 카드 */
+    .login-card {
+        background-color: #FFFFFF;
+        border: 2px solid #2E6DA4;
+        border-radius: 16px;
+        padding: 40px 28px;
+        text-align: center;
+        box-shadow: 0 4px 16px rgba(27, 58, 92, 0.08);
+        margin-top: 60px;
+        margin-bottom: 18px;
+    }
+    .login-title {
+        font-size: 32px;
+        font-weight: 800;
+        color: #1B3A5C;
+        margin-bottom: 14px;
+    }
+    .login-sub {
+        font-size: 16px;
+        color: #3B5B7A;
+        margin: 0;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+# ---------------------------------------------------------
 # 0. 비밀번호 잠금 화면 (필수 요구사항: kmis)
 # ---------------------------------------------------------
 def check_password():
@@ -31,15 +118,30 @@ def check_password():
         st.session_state.authenticated = False
 
     if not st.session_state.authenticated:
-        st.markdown("## 🔒 SmartCart AI 접근 제한")
-        st.info("과제 제출용 웹앱입니다. 비밀번호를 입력해 주세요.")
-        pwd = st.text_input("비밀번호", type="password")
-        if st.button("로그인"):
-            if pwd == "kmis":
-                st.session_state.authenticated = True
-                st.rerun()
-            else:
-                st.error("비밀번호가 올바르지 않습니다.")
+        # 가운데 정렬을 위한 3단 컬럼
+        _, center_col, _ = st.columns([1.2, 2, 1.2])
+        with center_col:
+            st.markdown(
+                """
+                <div class="login-card">
+                    <div class="login-title">🔒 비밀번호 입력</div>
+                    <p class="login-sub">SmartCart AI 서비스를 이용하려면 비밀번호를 입력해 주세요.</p>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+            pwd = st.text_input(
+                "비밀번호",
+                type="password",
+                placeholder="비밀번호를 입력하세요",
+                label_visibility="collapsed"
+            )
+            if st.button("입장하기", use_container_width=True):
+                if pwd == "kmis":
+                    st.session_state.authenticated = True
+                    st.rerun()
+                else:
+                    st.error("비밀번호가 올바르지 않습니다.")
         st.stop()
 
 check_password()
@@ -204,16 +306,20 @@ elif menu == "2. 데이터 탐색 (EDA)":
         st.subheader("인기 주문 상품 Top 10")
         top10 = retail_df["Description"].value_counts().head(10).sort_values()
         fig, ax = plt.subplots(figsize=(8, 4))
-        top10.plot(kind="barh", color="#4C78A8", ax=ax)
+        top10.plot(kind="barh", color="#2E6DA4", ax=ax)
         ax.set_xlabel("Order Count")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
         st.pyplot(fig)
 
         st.subheader("월별 매출 추이")
         retail_df["Month"] = retail_df["InvoiceDate"].dt.to_period("M").astype(str)
         monthly = retail_df.groupby("Month")["TotalPrice"].sum()
         fig2, ax2 = plt.subplots(figsize=(8, 3.5))
-        monthly.plot(kind="line", marker="o", color="#F58518", ax=ax2)
+        monthly.plot(kind="line", marker="o", color="#1B4F72", linewidth=2.2, ax=ax2)
         ax2.set_ylabel("Sales (£)")
+        ax2.spines["top"].set_visible(False)
+        ax2.spines["right"].set_visible(False)
         plt.xticks(rotation=45)
         st.pyplot(fig2)
 
@@ -236,10 +342,11 @@ elif menu == "3. 재구매 예측 (분류 3종)":
     col1, col2 = st.columns(2)
     with col1:
         st.subheader("2) ROC 곡선 비교")
+        blue_palette = ["#1B4F72", "#2E86C1", "#5DADE2"]
         fig, ax = plt.subplots(figsize=(6, 4.5))
-        for name, (fpr, tpr, auc_val) in roc_data.items():
-            ax.plot(fpr, tpr, label=f"{name} (AUC={auc_val:.3f})")
-        ax.plot([0, 1], [0, 1], "k--", label="Random (0.500)")
+        for (name, (fpr, tpr, auc_val)), color in zip(roc_data.items(), blue_palette):
+            ax.plot(fpr, tpr, label=f"{name} (AUC={auc_val:.3f})", color=color, linewidth=2)
+        ax.plot([0, 1], [0, 1], "k--", alpha=0.5, label="Random (0.500)")
         ax.set_xlabel("False Positive Rate")
         ax.set_ylabel("True Positive Rate (Recall)")
         ax.legend()
@@ -250,8 +357,10 @@ elif menu == "3. 재구매 예측 (분류 3종)":
         dt_model = models["Decision Tree"][0]
         imp = pd.Series(dt_model.feature_importances_, index=feature_cols).sort_values()
         fig2, ax2 = plt.subplots(figsize=(6, 4.5))
-        imp.plot(kind="barh", color="#54A24B", ax=ax2)
+        imp.plot(kind="barh", color="#3A7CA5", ax=ax2)
         ax2.set_xlabel("Importance")
+        ax2.spines["top"].set_visible(False)
+        ax2.spines["right"].set_visible(False)
         st.pyplot(fig2)
 
     st.subheader("4) 로지스틱 회귀 승산비 (Odds Ratio, e^β)")
