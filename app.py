@@ -77,31 +77,51 @@ st.markdown(
         background-color: #1E4E79;
         color: #FFFFFF;
     }
-    /* 라디오 버튼 & 슬라이더 파란색 계열로 통일 */
+    /* Streamlit 전역 Primary Color */
     :root {
         --primary-color: #2E6DA4;
     }
+    /* 라디오 버튼 (사이드바 메뉴 선택) 파란색 계열 */
     div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] p {
         color: #1B3A5C;
     }
-    /* 선택된 라디오 버튼 원 */
     div[data-baseweb="radio"] > div:first-child {
+        border-color: #2E6DA4 !important;
+    }
+    div[data-baseweb="radio"] input:checked + div {
+        background-color: #2E6DA4 !important;
         border-color: #2E6DA4 !important;
     }
     div[data-baseweb="radio"] > div:first-child > div {
         background-color: #2E6DA4 !important;
     }
-    /* 슬라이더 채워진 막대, 손잡이(thumb), 숫자 색상 */
+    /* 슬라이더 (사이드바 + 메인 페이지 전체) 파란색 계열 */
     div[data-testid="stSlider"] div[data-baseweb="slider"] > div > div > div:first-child {
         background-color: #2E6DA4 !important;
     }
-    div[data-testid="stSlider"] div[role="slider"] {
+    div[data-testid="stSlider"] div[data-baseweb="slider"] div[role="slider"] {
         background-color: #2E6DA4 !important;
         border-color: #2E6DA4 !important;
     }
     div[data-testid="stSlider"] div[data-testid="stThumbValue"] {
         color: #1E4E79 !important;
         font-weight: 700;
+    }
+    /* 비밀번호 입력창 테두리 & 포커스 파란색 계열 */
+    div[data-testid="stTextInput"] div[data-baseweb="input"] {
+        border: 1.5px solid #2E6DA4 !important;
+        border-radius: 8px !important;
+        background-color: #FFFFFF !important;
+        box-shadow: none !important;
+    }
+    div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
+        border: 2px solid #1E4E79 !important;
+        box-shadow: 0 0 0 2px rgba(46, 109, 164, 0.2) !important;
+    }
+    /* 숫자 입력창 & 셀렉트박스 포커스 테두리 파란색 계열 */
+    div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
+    div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within {
+        border-color: #2E6DA4 !important;
     }
     /* Metric 카드 꾸미기 */
     div[data-testid="stMetric"] {
