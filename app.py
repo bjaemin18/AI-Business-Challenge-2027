@@ -1,0 +1,340 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import (
+    accuracy_score, precision_score, recall_score,
+    f1_score, roc_auc_score, roc_curve
+)
+from mlxtend.preprocessing import TransactionEncoder
+from mlxtend.frequent_patterns import apriori, association_rules
+
+# 페이지 기본 설정
+st.set_page_config(
+    page_title="SmartCart AI - 재구매 예측 & 장바구니 추천",
+    page_icon="🛒",
+    layout="wide"
+)
+
+# ---------------------------------------------------------
+# 0. 비밀번호 잠금 화면 (필수 요구사항: kmis)
+# ---------------------------------------------------------
+def check_password():
+    if "authenticated" not in st.session_state:
+        st.session_state.authenticated = False
+
+    if not st.session_state.authenticated:
+        st.markdown("## 🔒 SmartCart AI 접근 제한")
+        st.info("과제 제출용 웹앱입니다. 비밀번호를 입력해 주세요.")
+        pwd = st.text_input("비밀번호", type="password")
+        if st.button("로그인"):
+            if pwd == "kmis":
+                st.session_state.authenticated = True
+                st.rerun()
+            else:
+                st.error("비밀번호가 올바르지 않습니다.")
+        st.stop()
+
+check_password()
+
+# ---------------------------------------------------------
+# 1. 데이터 로드 (캐싱으로 속도 최적화)
+# ---------------------------------------------------------
+@st.cache_data
+def load_data():
+    cust = pd.read_csv("customers.csv")
+    retail = pd.read_csv("clean_retail.csv")
+    retail["InvoiceDate"] = pd.to_datetime(retail["InvoiceDate"])
+    return cust, retail
+
+try:
+    cust_df, retail_df = load_data()
+except FileNotFoundError:
+    st.error("같은 폴더에 `customers.csv`와 `clean_retail.csv` 파일이 있는지 확인해 주세요.")
+    st.stop()
+
+# ---------------------------------------------------------
+# 2. 모델 학습 함수 (분류 3종: DT / 로짓 / ANN)
+# ---------------------------------------------------------
+@st.cache_resource
+def train_models(df, test_size=0.3, max_depth=4):
+    feature_cols = ['Recency', 'Frequency', 'Monetary', 'TotalQuantity', 'UniqueItems', 'AvgUnitPrice', 'AvgOrderValue']
+    X = df[feature_cols]
+    y = df['Repurchase']
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=42, stratify=y
+    )
+
+    # 로짓/ANN용 표준화
+    scaler = StandardScaler()
+    X_train_scaled = scaler.fit_transform(X_train)
+    X_test_scaled = scaler.transform(X_test)
+    X_all_scaled = scaler.transform(X)
+
+    # 1) 의사결정나무 (스케일링 불필요)
+    dt = DecisionTreeClassifier(max_depth=max_depth, random_state=42)
+    dt.fit(X_train, y_train)
+
+    # 2) 로지스틱 회귀
+    logit = LogisticRegression(random_state=42, max_iter=1000)
+    logit.fit(X_train_scaled, y_train)
+
+    # 3) 인공신경망 (MLP)
+    ann = MLPClassifier(hidden_layer_sizes=(32, 16), alpha=0.01, max_iter=500, random_state=42)
+    ann.fit(X_train_scaled, y_train)
+
+    models = {
+        "Decision Tree": (dt, X_test, X),
+        "Logistic Regression": (logit, X_test_scaled, X_all_scaled),
+        "ANN (MLP)": (ann, X_test_scaled, X_all_scaled)
+    }
+
+    results = []
+    roc_data = {}
+    for name, (model, X_te, _) in models.items():
+        y_pred = model.predict(X_te)
+        y_prob = model.predict_proba(X_te)[:, 1]
+        results.append({
+            "Model": name,
+            "Accuracy": round(accuracy_score(y_test, y_pred), 4),
+            "Precision": round(precision_score(y_test, y_pred), 4),
+            "Recall": round(recall_score(y_test, y_pred), 4),
+            "F1-Score": round(f1_score(y_test, y_pred), 4),
+            "AUC": round(roc_auc_score(y_test, y_prob), 4)
+        })
+        fpr, tpr, _ = roc_curve(y_test, y_prob)
+        roc_data[name] = (fpr, tpr, roc_auc_score(y_test, y_prob))
+
+    return models, pd.DataFrame(results), roc_data, feature_cols, scaler
+
+# ---------------------------------------------------------
+# 3. 연관분석 함수 (apriori)
+# ---------------------------------------------------------
+@st.cache_data
+def run_apriori(df, min_support=0.02, min_confidence=0.3):
+    baskets = df.groupby("InvoiceNo")["Description"].apply(list).tolist()
+    te = TransactionEncoder()
+    te_ary = te.fit(baskets).transform(baskets)
+    basket_df = pd.DataFrame(te_ary, columns=te.columns_)
+
+    freq_items = apriori(basket_df, min_support=min_support, use_colnames=True)
+    if freq_items.empty:
+        return pd.DataFrame()
+
+    rules = association_rules(freq_items, metric="confidence", min_threshold=min_confidence)
+    if rules.empty:
+        return pd.DataFrame()
+
+    rules["antecedents"] = rules["antecedents"].apply(lambda x: ", ".join(list(x)))
+    rules["consequents"] = rules["consequents"].apply(lambda x: ", ".join(list(x)))
+    rules = rules.sort_values("lift", ascending=False).reset_index(drop=True)
+    return rules
+
+# ---------------------------------------------------------
+# 4. 사이드바 메뉴 구성
+# ---------------------------------------------------------
+st.sidebar.title("🛒 SmartCart AI")
+st.sidebar.caption("이커머스 재구매 예측 & 장바구니 추천")
+menu = st.sidebar.radio(
+    "메뉴 선택",
+    [
+        "1. 대시보드 & 프로젝트 소개",
+        "2. 데이터 탐색 (EDA)",
+        "3. 재구매 예측 (분류 3종)",
+        "4. 장바구니 묶음 추천 (연관분석)",
+        "5. 마케팅 ROI 시뮬레이터"
+    ]
+)
+
+st.sidebar.divider()
+st.sidebar.markdown("**모델 설정 (분류 3종 공통)**")
+test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.05)
+max_depth = st.sidebar.slider("의사결정나무 max_depth", 2, 10, 4, 1)
+
+models, res_df, roc_data, feature_cols, scaler = train_models(cust_df, test_size, max_depth)
+
+# ---------------------------------------------------------
+# 페이지 1: 대시보드 & 소개
+# ---------------------------------------------------------
+if menu == "1. 대시보드 & 프로젝트 소개":
+    st.title("🛒 SmartCart AI: 재구매 예측 & 장바구니 묶음 추천 플랫폼")
+    st.markdown(
+        """
+        이 시스템은 **Kaggle `Online Retail` (영국 시장)** 데이터를 활용하여  
+        1) **지도학습(분류 3종)**으로 *'향후 90일 내 재구매할 고객'*을 예측하고,  
+        2) **비지도학습(연관분석)**으로 *'함께 구매할 확률이 높은 상품 조합'*을 도출하며,  
+        3) **마케팅 ROI 시뮬레이터**로 *'최적의 타깃 비율(cut-off)과 예상 순수익'*을 계산하는 의사결정 지원 웹앱입니다.
+        """
+    )
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("분석 고객 수", f"{len(cust_df):,} 명")
+    c2.metric("재구매율 (Y=1)", f"{cust_df['Repurchase'].mean()*100:.1f}%")
+    c3.metric("분석 주문 건수", f"{retail_df['InvoiceNo'].nunique():,} 건")
+    c4.metric("인기 상품 수", f"{retail_df['Description'].nunique()} 개")
+
+    st.divider()
+    st.subheader("📌 시스템 분석 프로세스")
+    st.markdown(
+        """
+        - **Step 1. 데이터 전처리:** 결측치·취소 주문(`C`) 제거 후 영국 단일 시장(전체의 약 91%) 추출 → `customers.csv` / `clean_retail.csv` 생성
+        - **Step 2. 재구매 예측 (분류):** Decision Tree, Logistic Regression, ANN(MLP) 성능 비교 및 ROC-AUC 평가
+        - **Step 3. 장바구니 분석 (연관):** `apriori` 알고리즘으로 향상도(`Lift`) 기반 번들 상품 추천
+        - **Step 4. 비즈니스 활용 (ROI):** 예산·쿠폰 단가·임계값(`cut-off`)별 순수익 시뮬레이션 및 타깃 고객 명단 다운로드
+        """
+    )
+
+# ---------------------------------------------------------
+# 페이지 2: 데이터 탐색 (EDA)
+# ---------------------------------------------------------
+elif menu == "2. 데이터 탐색 (EDA)":
+    st.title("📊 데이터 탐색 및 시각화 (EDA)")
+
+    tab1, tab2 = st.tabs(["주문 데이터 (clean_retail)", "고객 RFM 데이터 (customers)"])
+
+    with tab1:
+        st.subheader("인기 주문 상품 Top 10")
+        top10 = retail_df["Description"].value_counts().head(10).sort_values()
+        fig, ax = plt.subplots(figsize=(8, 4))
+        top10.plot(kind="barh", color="#4C78A8", ax=ax)
+        ax.set_xlabel("Order Count")
+        st.pyplot(fig)
+
+        st.subheader("월별 매출 추이")
+        retail_df["Month"] = retail_df["InvoiceDate"].dt.to_period("M").astype(str)
+        monthly = retail_df.groupby("Month")["TotalPrice"].sum()
+        fig2, ax2 = plt.subplots(figsize=(8, 3.5))
+        monthly.plot(kind="line", marker="o", color="#F58518", ax=ax2)
+        ax2.set_ylabel("Sales (£)")
+        plt.xticks(rotation=45)
+        st.pyplot(fig2)
+
+    with tab2:
+        st.subheader("고객별 RFM 기초통계량")
+        st.dataframe(cust_df.describe().round(2), use_container_width=True)
+        st.subheader("미리보기 (상위 10행)")
+        st.dataframe(cust_df.head(10), use_container_width=True)
+
+# ---------------------------------------------------------
+# 페이지 3: 재구매 예측 (분류 3종)
+# ---------------------------------------------------------
+elif menu == "3. 재구매 예측 (분류 3종)":
+    st.title("🤖 고객 재구매 예측 모델 비교 (분류 3종)")
+    st.caption("목표변수(Y): 이후 90일 내 재구매 여부 (1: 재구매, 0: 미구매)")
+
+    st.subheader("1) 모델별 성능 비교표")
+    st.dataframe(res_df, use_container_width=True)
+
+    col1, col2 = st.columns(2)
+    with col1:
+        st.subheader("2) ROC 곡선 비교")
+        fig, ax = plt.subplots(figsize=(6, 4.5))
+        for name, (fpr, tpr, auc_val) in roc_data.items():
+            ax.plot(fpr, tpr, label=f"{name} (AUC={auc_val:.3f})")
+        ax.plot([0, 1], [0, 1], "k--", label="Random (0.500)")
+        ax.set_xlabel("False Positive Rate")
+        ax.set_ylabel("True Positive Rate (Recall)")
+        ax.legend()
+        st.pyplot(fig)
+
+    with col2:
+        st.subheader("3) 변수 중요도 (Decision Tree)")
+        dt_model = models["Decision Tree"][0]
+        imp = pd.Series(dt_model.feature_importances_, index=feature_cols).sort_values()
+        fig2, ax2 = plt.subplots(figsize=(6, 4.5))
+        imp.plot(kind="barh", color="#54A24B", ax=ax2)
+        ax2.set_xlabel("Importance")
+        st.pyplot(fig2)
+
+    st.subheader("4) 로지스틱 회귀 승산비 (Odds Ratio, e^β)")
+    logit_model = models["Logistic Regression"][0]
+    odds = pd.DataFrame({
+        "Feature": feature_cols,
+        "Coef (β)": np.round(logit_model.coef_[0], 4),
+        "Odds Ratio (e^β)": np.round(np.exp(logit_model.coef_[0]), 4)
+    }).sort_values("Odds Ratio (e^β)", ascending=False)
+    st.dataframe(odds, use_container_width=True)
+
+# ---------------------------------------------------------
+# 페이지 4: 장바구니 묶음 추천 (연관분석)
+# ---------------------------------------------------------
+elif menu == "4. 장바구니 묶음 추천 (연관분석)":
+    st.title("🧺 장바구니 묶음 추천 (연관분석 · Apriori)")
+
+    c1, c2 = st.columns(2)
+    min_sup = c1.slider("최소 지지도 (Support)", 0.01, 0.10, 0.02, 0.005)
+    min_conf = c2.slider("최소 신뢰도 (Confidence)", 0.1, 0.8, 0.3, 0.05)
+
+    rules = run_apriori(retail_df, min_sup, min_conf)
+
+    if rules.empty:
+        st.warning("설정한 기준을 만족하는 연관규칙이 없습니다. 지지도나 신뢰도를 낮춰보세요.")
+    else:
+        st.success(f"총 **{len(rules)}개**의 연관규칙이 발견되었습니다! (향상도 Lift 내림차순)")
+        show_cols = ["antecedents", "consequents", "support", "confidence", "lift"]
+        st.dataframe(rules[show_cols].head(20).round(4), use_container_width=True)
+
+        st.divider()
+        st.subheader("🔍 특정 상품 선택 → 함께 사기 좋은 상품 Top 3 추천")
+        items = sorted(rules["antecedents"].unique())
+        selected = st.selectbox("기준 상품(조건절) 선택", items)
+        matched = rules[rules["antecedents"] == selected].head(3)
+
+        for idx, row in matched.iterrows():
+            st.info(
+                f"**추천 상품:** {row['consequents']}  |  "
+                f"신뢰도: `{row['confidence']:.2f}`  ·  향상도(Lift): `{row['lift']:.2f}`"
+            )
+
+# ---------------------------------------------------------
+# 페이지 5: 마케팅 ROI 시뮬레이터
+# ---------------------------------------------------------
+elif menu == "5. 마케팅 ROI 시뮬레이터":
+    st.title("💰 마케팅 ROI 시뮬레이터 & 타깃 고객 추출")
+
+    col1, col2, col3, col4 = st.columns(4)
+    selected_model_name = col1.selectbox("사용할 예측 모델", list(models.keys()), index=1)
+    cutoff = col2.slider("판정 기준값 (cut-off)", 0.1, 0.9, 0.5, 0.05)
+    coupon_cost = col3.number_input("쿠폰/캠페인 단가 (£)", min_value=1, value=5, step=1)
+    expected_profit = col4.number_input("재구매 성공 시 기대 마진 (£)", min_value=5, value=30, step=5)
+
+    model, _, X_all = models[selected_model_name]
+    probs = model.predict_proba(X_all)[:, 1]
+
+    sim_df = cust_df.copy()
+    sim_df["Repurchase_Prob"] = np.round(probs, 4)
+    sim_df["Target"] = (sim_df["Repurchase_Prob"] >= cutoff).astype(int)
+
+    targeted = sim_df[sim_df["Target"] == 1]
+    n_target = len(targeted)
+    actual_buyers = targeted["Repurchase"].sum()
+    total_cost = n_target * coupon_cost
+    total_revenue = actual_buyers * expected_profit
+    net_profit = total_revenue - total_cost
+    roi = (net_profit / total_cost * 100) if total_cost > 0 else 0
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("발송 타깃 고객 수", f"{n_target:,} 명")
+    m2.metric("예상 재구매 고객", f"{actual_buyers:,} 명")
+    m3.metric("예상 순수익", f"£ {net_profit:,.0f}")
+    m4.metric("예상 ROI", f"{roi:,.1f}%")
+
+    st.divider()
+    st.subheader("📋 추출된 타깃 고객 리스트 (상위 20명)")
+    st.dataframe(targeted.sort_values("Repurchase_Prob", ascending=False).head(20), use_container_width=True)
+
+    csv_data = targeted.to_csv(index=False).encode("utf-8-sig")
+    st.download_button(
+        label="📥 전체 타깃 고객 CSV 다운로드",
+        data=csv_data,
+        file_name="target_customers.csv",
+        mime="text/csv"
+    )
