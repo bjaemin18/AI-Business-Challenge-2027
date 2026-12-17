@@ -42,6 +42,15 @@ st.markdown(
     h1, h2, h3 {
         color: #1B3A5C;
     }
+    /* 메인 대시보드 제목 크기 (사이드바를 열어도 한 줄 유지) */
+    .main-title {
+        font-size: 28px;
+        font-weight: 800;
+        color: #1B3A5C;
+        margin-top: 0;
+        margin-bottom: 14px;
+        line-height: 1.3;
+    }
     /* 기본 버튼 스타일 (푸른 계열) */
     .stButton > button {
         background-color: #2E6DA4;
@@ -68,6 +77,32 @@ st.markdown(
         background-color: #1E4E79;
         color: #FFFFFF;
     }
+    /* 라디오 버튼 & 슬라이더 파란색 계열로 통일 */
+    :root {
+        --primary-color: #2E6DA4;
+    }
+    div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] p {
+        color: #1B3A5C;
+    }
+    /* 선택된 라디오 버튼 원 */
+    div[data-baseweb="radio"] > div:first-child {
+        border-color: #2E6DA4 !important;
+    }
+    div[data-baseweb="radio"] > div:first-child > div {
+        background-color: #2E6DA4 !important;
+    }
+    /* 슬라이더 채워진 막대, 손잡이(thumb), 숫자 색상 */
+    div[data-testid="stSlider"] div[data-baseweb="slider"] > div > div > div:first-child {
+        background-color: #2E6DA4 !important;
+    }
+    div[data-testid="stSlider"] div[role="slider"] {
+        background-color: #2E6DA4 !important;
+        border-color: #2E6DA4 !important;
+    }
+    div[data-testid="stSlider"] div[data-testid="stThumbValue"] {
+        color: #1E4E79 !important;
+        font-weight: 700;
+    }
     /* Metric 카드 꾸미기 */
     div[data-testid="stMetric"] {
         background-color: #FFFFFF;
@@ -82,6 +117,35 @@ st.markdown(
     }
     div[data-testid="stMetricValue"] {
         color: #1B3A5C;
+    }
+    /* 소개 박스 & 프로세스 카드 */
+    .intro-box {
+        background-color: #FFFFFF;
+        border-left: 4px solid #2E6DA4;
+        border-radius: 8px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        color: #233B54;
+        font-size: 15px;
+        line-height: 1.75;
+        box-shadow: 0 1px 4px rgba(27, 58, 92, 0.04);
+    }
+    .process-box {
+        background-color: #FFFFFF;
+        border: 1px solid #D0E1F2;
+        border-radius: 10px;
+        padding: 18px 22px;
+        color: #233B54;
+        font-size: 15px;
+        line-height: 1.85;
+        box-shadow: 0 1px 4px rgba(27, 58, 92, 0.04);
+    }
+    .process-box ul {
+        margin: 0;
+        padding-left: 18px;
+    }
+    .process-box li {
+        margin-bottom: 8px;
     }
     /* 로그인 전용 중앙 카드 */
     .login-card {
@@ -118,7 +182,6 @@ def check_password():
         st.session_state.authenticated = False
 
     if not st.session_state.authenticated:
-        # 가운데 정렬을 위한 3단 컬럼
         _, center_col, _ = st.columns([1.2, 2, 1.2])
         with center_col:
             st.markdown(
@@ -159,7 +222,7 @@ def load_data():
 try:
     cust_df, retail_df = load_data()
 except FileNotFoundError:
-    st.error("같은 폴더에 `customers.csv`와 `clean_retail.csv` 파일이 있는지 확인해 주세요.")
+    st.error("같은 폴더에 customers.csv와 clean_retail.csv 파일이 있는지 확인해 주세요.")
     st.stop()
 
 # ---------------------------------------------------------
@@ -175,21 +238,17 @@ def train_models(df, test_size=0.3, max_depth=4):
         X, y, test_size=test_size, random_state=42, stratify=y
     )
 
-    # 로짓/ANN용 표준화
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_test)
     X_all_scaled = scaler.transform(X)
 
-    # 1) 의사결정나무 (스케일링 불필요)
     dt = DecisionTreeClassifier(max_depth=max_depth, random_state=42)
     dt.fit(X_train, y_train)
 
-    # 2) 로지스틱 회귀
     logit = LogisticRegression(random_state=42, max_iter=1000)
     logit.fit(X_train_scaled, y_train)
 
-    # 3) 인공신경망 (MLP)
     ann = MLPClassifier(hidden_layer_sizes=(32, 16), alpha=0.01, max_iter=500, random_state=42)
     ann.fit(X_train_scaled, y_train)
 
@@ -267,14 +326,21 @@ models, res_df, roc_data, feature_cols, scaler = train_models(cust_df, test_size
 # 페이지 1: 대시보드 & 소개
 # ---------------------------------------------------------
 if menu == "1. 대시보드 & 프로젝트 소개":
-    st.title("🛒 SmartCart AI: 재구매 예측 & 장바구니 묶음 추천 플랫폼")
+    st.markdown(
+        '<div class="main-title">🛒 SmartCart AI: 재구매 예측 & 장바구니 묶음 추천 플랫폼</div>',
+        unsafe_allow_html=True
+    )
+
     st.markdown(
         """
-        이 시스템은 **Kaggle `Online Retail` (영국 시장)** 데이터를 활용하여  
-        1) **지도학습(분류 3종)**으로 *'향후 90일 내 재구매할 고객'*을 예측하고,  
-        2) **비지도학습(연관분석)**으로 *'함께 구매할 확률이 높은 상품 조합'*을 도출하며,  
-        3) **마케팅 ROI 시뮬레이터**로 *'최적의 타깃 비율(cut-off)과 예상 순수익'*을 계산하는 의사결정 지원 웹앱입니다.
-        """
+        <div class="intro-box">
+            이 시스템은 <strong>Kaggle Online Retail (영국 시장)</strong> 데이터를 활용하여 다음과 같은 분석과 의사결정을 지원하는 웹앱입니다.<br>
+            1. <strong>지도학습(분류 3종)</strong>으로 <strong>향후 90일 내 재구매할 고객</strong>을 예측합니다.<br>
+            2. <strong>비지도학습(연관분석)</strong>으로 <strong>함께 구매할 확률이 높은 상품 조합</strong>을 도출합니다.<br>
+            3. <strong>마케팅 ROI 시뮬레이터</strong>로 <strong>최적의 타깃 비율(cut-off)과 예상 순수익</strong>을 계산합니다.
+        </div>
+        """,
+        unsafe_allow_html=True
     )
 
     c1, c2, c3, c4 = st.columns(4)
@@ -287,11 +353,16 @@ if menu == "1. 대시보드 & 프로젝트 소개":
     st.subheader("📌 시스템 분석 프로세스")
     st.markdown(
         """
-        - **Step 1. 데이터 전처리:** 결측치·취소 주문(`C`) 제거 후 영국 단일 시장(전체의 약 91%) 추출 → `customers.csv` / `clean_retail.csv` 생성
-        - **Step 2. 재구매 예측 (분류):** Decision Tree, Logistic Regression, ANN(MLP) 성능 비교 및 ROC-AUC 평가
-        - **Step 3. 장바구니 분석 (연관):** `apriori` 알고리즘으로 향상도(`Lift`) 기반 번들 상품 추천
-        - **Step 4. 비즈니스 활용 (ROI):** 예산·쿠폰 단가·임계값(`cut-off`)별 순수익 시뮬레이션 및 타깃 고객 명단 다운로드
-        """
+        <div class="process-box">
+            <ul>
+                <li><strong>Step 1. 데이터 전처리:</strong> 결측치와 취소 주문(C)을 제거한 뒤, 전체 데이터의 약 91%를 차지하는 영국 단일 시장을 추출하여 재구매 예측용(<code>customers.csv</code>)과 장바구니 분석용(<code>clean_retail.csv</code>) 데이터셋으로 가공합니다.</li>
+                <li><strong>Step 2. 재구매 예측 (분류 모델):</strong> 고객의 과거 구매 행동(RFM 및 파생변수)을 바탕으로 의사결정나무(Decision Tree), 로지스틱 회귀(Logistic Regression), 인공신경망(ANN) 세 가지 모델을 학습하고 ROC-AUC 등 핵심 지표로 성능을 비교합니다.</li>
+                <li><strong>Step 3. 장바구니 분석 (연관 규칙):</strong> 비지도학습 기반의 <code>apriori</code> 알고리즘을 적용해 지지도(Support), 신뢰도(Confidence), 향상도(Lift)가 높은 상품 조합을 찾아내어 번들 추천에 활용합니다.</li>
+                <li><strong>Step 4. 비즈니스 활용 (ROI 시뮬레이터):</strong> 마케팅 예산, 쿠폰 단가, 판정 임계값(cut-off)을 직접 조절해 예상 순수익과 ROI를 시뮬레이션하고, 추출된 타깃 고객 명단을 CSV 파일로 다운로드할 수 있습니다.</li>
+            </ul>
+        </div>
+        """,
+        unsafe_allow_html=True
     )
 
 # ---------------------------------------------------------
@@ -387,7 +458,7 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
     if rules.empty:
         st.warning("설정한 기준을 만족하는 연관규칙이 없습니다. 지지도나 신뢰도를 낮춰보세요.")
     else:
-        st.success(f"총 **{len(rules)}개**의 연관규칙이 발견되었습니다! (향상도 Lift 내림차순)")
+        st.success(f"총 {len(rules)}개의 연관규칙이 발견되었습니다. (향상도 Lift 내림차순)")
         show_cols = ["antecedents", "consequents", "support", "confidence", "lift"]
         st.dataframe(rules[show_cols].head(20).round(4), use_container_width=True)
 
@@ -399,8 +470,8 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
 
         for idx, row in matched.iterrows():
             st.info(
-                f"**추천 상품:** {row['consequents']}  |  "
-                f"신뢰도: `{row['confidence']:.2f}`  ·  향상도(Lift): `{row['lift']:.2f}`"
+                f"추천 상품: {row['consequents']}  |  "
+                f"신뢰도: {row['confidence']:.2f}  ·  향상도(Lift): {row['lift']:.2f}"
             )
 
 # ---------------------------------------------------------
