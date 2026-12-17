@@ -24,7 +24,7 @@ st.set_page_config(
 )
 
 # ---------------------------------------------------------
-# 전역 푸른 계열(Blue Theme) CSS 스타일
+# 전역 푸른 계열 UI + 검은색 텍스트 (가독성 최적화)
 # ---------------------------------------------------------
 st.markdown(
     """
@@ -32,58 +32,67 @@ st.markdown(
     /* 전체 배경 - 아주 연한 쿨 블루 화이트 */
     .stApp {
         background-color: #F4F8FC;
+        color: #111111;
     }
     /* 사이드바 배경 */
     section[data-testid="stSidebar"] {
         background-color: #EBF2FA;
         border-right: 1px solid #D0E1F2;
     }
-    /* 메인 타이틀 색상 */
-    h1, h2, h3 {
-        color: #1B3A5C;
+    /* 전체 텍스트(제목, 본문, 라벨) 검은색으로 통일 */
+    h1, h2, h3, h4, p, li, label, span {
+        color: #111111;
     }
     /* 메인 대시보드 제목 크기 (사이드바를 열어도 한 줄 유지) */
     .main-title {
         font-size: 28px;
         font-weight: 800;
-        color: #1B3A5C;
+        color: #111111;
         margin-top: 0;
         margin-bottom: 14px;
         line-height: 1.3;
     }
-    /* 기본 버튼 스타일 (푸른 계열) */
+    /* 기본 버튼 스타일 (UI는 푸른 계열, 글씨는 흰색) */
     .stButton > button {
         background-color: #2E6DA4;
-        color: #FFFFFF;
+        color: #FFFFFF !important;
         border: none;
         border-radius: 8px;
         font-weight: 600;
         padding: 0.55rem 1rem;
         transition: background-color 0.2s ease;
     }
+    .stButton > button span,
+    .stButton > button p {
+        color: #FFFFFF !important;
+    }
     .stButton > button:hover {
         background-color: #1E4E79;
-        color: #FFFFFF;
+        color: #FFFFFF !important;
     }
     /* 다운로드 버튼 */
     .stDownloadButton > button {
         background-color: #3A7CA5;
-        color: #FFFFFF;
+        color: #FFFFFF !important;
         border: none;
         border-radius: 8px;
         font-weight: 600;
     }
+    .stDownloadButton > button span,
+    .stDownloadButton > button p {
+        color: #FFFFFF !important;
+    }
     .stDownloadButton > button:hover {
         background-color: #1E4E79;
-        color: #FFFFFF;
+        color: #FFFFFF !important;
     }
     /* Streamlit 전역 Primary Color */
     :root {
         --primary-color: #2E6DA4;
     }
-    /* 라디오 버튼 (사이드바 메뉴 선택) 파란색 계열 */
+    /* 라디오 버튼 (사이드바 메뉴 선택) UI 파란색 계열 */
     div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] p {
-        color: #1B3A5C;
+        color: #111111;
     }
     div[data-baseweb="radio"] > div:first-child {
         border-color: #2E6DA4 !important;
@@ -95,7 +104,7 @@ st.markdown(
     div[data-baseweb="radio"] > div:first-child > div {
         background-color: #2E6DA4 !important;
     }
-    /* 슬라이더 (사이드바 + 메인 페이지 전체) 파란색 계열 */
+    /* 슬라이더 (사이드바 + 메인 페이지 전체) UI 파란색 계열 */
     div[data-testid="stSlider"] div[data-baseweb="slider"] > div > div > div:first-child {
         background-color: #2E6DA4 !important;
     }
@@ -104,7 +113,7 @@ st.markdown(
         border-color: #2E6DA4 !important;
     }
     div[data-testid="stSlider"] div[data-testid="stThumbValue"] {
-        color: #1E4E79 !important;
+        color: #111111 !important;
         font-weight: 700;
     }
     /* 비밀번호 입력창 테두리 & 포커스 파란색 계열 */
@@ -132,20 +141,20 @@ st.markdown(
         box-shadow: 0 2px 6px rgba(27, 58, 92, 0.05);
     }
     div[data-testid="stMetricLabel"] {
-        color: #4A6B8A;
+        color: #333333;
         font-weight: 600;
     }
     div[data-testid="stMetricValue"] {
-        color: #1B3A5C;
+        color: #111111;
     }
-    /* 소개 박스 & 프로세스 카드 */
+    /* 소개 박스 & 프로세스 카드 (글씨 검은색, 앞 점 제거) */
     .intro-box {
         background-color: #FFFFFF;
         border-left: 4px solid #2E6DA4;
         border-radius: 8px;
         padding: 16px 20px;
         margin-bottom: 20px;
-        color: #233B54;
+        color: #111111;
         font-size: 15px;
         line-height: 1.75;
         box-shadow: 0 1px 4px rgba(27, 58, 92, 0.04);
@@ -155,17 +164,22 @@ st.markdown(
         border: 1px solid #D0E1F2;
         border-radius: 10px;
         padding: 18px 22px;
-        color: #233B54;
+        color: #111111;
         font-size: 15px;
         line-height: 1.85;
         box-shadow: 0 1px 4px rgba(27, 58, 92, 0.04);
     }
     .process-box ul {
         margin: 0;
-        padding-left: 18px;
+        padding-left: 0;
+        list-style: none;
     }
     .process-box li {
-        margin-bottom: 8px;
+        margin-bottom: 10px;
+        color: #111111;
+    }
+    .process-box li:last-child {
+        margin-bottom: 0;
     }
     /* 로그인 전용 중앙 카드 */
     .login-card {
@@ -181,12 +195,12 @@ st.markdown(
     .login-title {
         font-size: 32px;
         font-weight: 800;
-        color: #1B3A5C;
+        color: #111111;
         margin-bottom: 14px;
     }
     .login-sub {
         font-size: 16px;
-        color: #3B5B7A;
+        color: #222222;
         margin: 0;
     }
     </style>
