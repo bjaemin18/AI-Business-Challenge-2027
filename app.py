@@ -147,7 +147,7 @@ st.markdown(
     div[data-testid="stMetricValue"] {
         color: #111111;
     }
-    /* 소개 박스 & 프로세스 카드 (글씨 검은색, 앞 점 제거) */
+    /* 소개 박스 & 프로세스 카드 (글씨 검은색, 앞 점 & 불필요 여백 제거) */
     .intro-box {
         background-color: #FFFFFF;
         border-left: 4px solid #2E6DA4;
@@ -163,23 +163,24 @@ st.markdown(
         background-color: #FFFFFF;
         border: 1px solid #D0E1F2;
         border-radius: 10px;
-        padding: 18px 22px;
+        padding: 16px 18px;
         color: #111111;
         font-size: 15px;
         line-height: 1.85;
         box-shadow: 0 1px 4px rgba(27, 58, 92, 0.04);
     }
     .process-box ul {
-        margin: 0;
-        padding-left: 0;
-        list-style: none;
+        margin: 0 !important;
+        padding: 0 !important;
+        list-style: none !important;
     }
     .process-box li {
-        margin-bottom: 10px;
+        margin: 0 0 10px 0 !important;
+        padding: 0 !important;
         color: #111111;
     }
     .process-box li:last-child {
-        margin-bottom: 0;
+        margin-bottom: 0 !important;
     }
     /* 로그인 전용 중앙 카드 */
     .login-card {
