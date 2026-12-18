@@ -11,7 +11,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score,
-    f1_score, roc_auc_score, roc_curve
+    f1_score, roc_auc_score, roc_curve, confusion_matrix
 )
 from mlxtend.preprocessing import TransactionEncoder
 from mlxtend.frequent_patterns import apriori, association_rules
@@ -318,6 +318,7 @@ def train_models(df, test_size=0.3, max_depth=4):
 
     results = []
     roc_data = {}
+    cm_data = {}
     for name, (model, X_te, _) in models.items():
         y_pred = model.predict(X_te)
         y_prob = model.predict_proba(X_te)[:, 1]
@@ -331,8 +332,9 @@ def train_models(df, test_size=0.3, max_depth=4):
         })
         fpr, tpr, _ = roc_curve(y_test, y_prob)
         roc_data[name] = (fpr, tpr, roc_auc_score(y_test, y_prob))
+        cm_data[name] = confusion_matrix(y_test, y_pred)
 
-    return models, pd.DataFrame(results), roc_data, feature_cols, scaler
+    return models, pd.DataFrame(results), roc_data, cm_data, feature_cols, scaler
 
 # ---------------------------------------------------------
 # 3. 연관분석 함수 (apriori)
@@ -469,7 +471,7 @@ st.sidebar.markdown("**⚙️ 모델 설정 (분류 3종 공통)**")
 test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.05)
 max_depth = st.sidebar.slider("의사결정나무 max_depth", 2, 10, 4, 1)
 
-models, res_df, roc_data, feature_cols, scaler = train_models(cust_df, test_size, max_depth)
+models, res_df, roc_data, cm_data, feature_cols, scaler = train_models(cust_df, test_size, max_depth)
 
 # ---------------------------------------------------------
 # 페이지 1: 대시보드 & 소개
@@ -516,7 +518,7 @@ if menu == "1. 대시보드 & 프로젝트 소개":
     )
 
 # ---------------------------------------------------------
-# 페이지 2: 데이터 탐색 (EDA)
+# 페이지 2: 데이터 탐색 (EDA) + [추가 기능 2-1] 상관관계 히트맵
 # ---------------------------------------------------------
 elif menu == "2. 데이터 탐색 (EDA)":
     st.title("📊 데이터 탐색 및 시각화 (EDA)")
@@ -547,11 +549,28 @@ elif menu == "2. 데이터 탐색 (EDA)":
     with tab2:
         st.subheader("고객별 RFM 기초통계량")
         st.dataframe(style_white_table(cust_df.describe().round(2), "{:.2f}"), use_container_width=True)
+
+        st.subheader("변수 간 상관관계 히트맵")
+        corr_matrix = cust_df.corr(numeric_only=True)
+        fig_corr, ax_corr = plt.subplots(figsize=(8, 5.5))
+        sns.heatmap(
+            corr_matrix,
+            annot=True,
+            fmt=".2f",
+            cmap="Blues",
+            vmax=1,
+            vmin=-1,
+            linewidths=0.5,
+            ax=ax_corr
+        )
+        ax_corr.set_title("Customer RFM Correlation Heatmap")
+        st.pyplot(fig_corr)
+
         st.subheader("미리보기 (상위 10행)")
         st.dataframe(style_white_table(cust_df.head(10)), use_container_width=True)
 
 # ---------------------------------------------------------
-# 페이지 3: 재구매 예측 (분류 3종)
+# 페이지 3: 재구매 예측 (분류 3종) + [추가 기능 2-2] 정오행렬 히트맵
 # ---------------------------------------------------------
 elif menu == "3. 재구매 예측 (분류 3종)":
     st.title("🤖 고객 재구매 예측 모델 비교 (분류 3종)")
@@ -592,6 +611,27 @@ elif menu == "3. 재구매 예측 (분류 3종)":
         "Odds Ratio (e^β)": np.round(np.exp(logit_model.coef_[0]), 4)
     }).sort_values("Odds Ratio (e^β)", ascending=False)
     st.dataframe(style_white_table(odds), use_container_width=True)
+
+    st.subheader("5) 모델별 정오행렬 (Confusion Matrix) 비교")
+    cm_cols = st.columns(3)
+    for col, (name, cm) in zip(cm_cols, cm_data.items()):
+        with col:
+            fig_cm, ax_cm = plt.subplots(figsize=(4, 3.2))
+            sns.heatmap(
+                cm,
+                annot=True,
+                fmt="d",
+                cmap="Blues",
+                cbar=False,
+                xticklabels=["Pred 0", "Pred 1"],
+                yticklabels=["Actual 0", "Actual 1"],
+                ax=ax_cm
+            )
+            ax_cm.set_title(name, fontsize=11, fontweight="bold")
+            ax_cm.set_xlabel("Predicted")
+            ax_cm.set_ylabel("Actual")
+            plt.tight_layout()
+            st.pyplot(fig_cm)
 
 # ---------------------------------------------------------
 # 페이지 4: 장바구니 묶음 추천 (연관분석)
