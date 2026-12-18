@@ -60,189 +60,92 @@ def style_white_table(df, fmt=None):
 st.markdown(
     """
     <style>
-    /* 전체 배경 - 아주 연한 쿨 블루 화이트 */
-    .stApp {
-        background-color: #F4F8FC;
-        color: #111111;
-    }
-    /* 사이드바 배경 */
+    .stApp { background-color: #F4F8FC; color: #111111; }
     section[data-testid="stSidebar"] {
         background-color: #EBF2FA;
         border-right: 1px solid #D0E1F2;
     }
-    /* 전체 텍스트(제목, 본문, 라벨) 검은색으로 통일 */
-    h1, h2, h3, h4, p, li, label, span {
-        color: #111111;
-    }
-    /* 메인 대시보드 제목 크기 (사이드바를 열어도 한 줄 유지) */
+    h1, h2, h3, h4, p, li, label, span { color: #111111; }
     .main-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #111111;
-        margin-top: 0;
-        margin-bottom: 14px;
-        line-height: 1.3;
+        font-size: 28px; font-weight: 800; color: #111111;
+        margin-top: 0; margin-bottom: 14px; line-height: 1.3;
     }
-    /* 기본 버튼 스타일 (UI는 푸른 계열, 글씨는 흰색) */
     .stButton > button {
-        background-color: #2E6DA4;
-        color: #FFFFFF !important;
-        border: none;
-        border-radius: 8px;
-        font-weight: 600;
-        padding: 0.55rem 1rem;
-        transition: background-color 0.2s ease;
+        background-color: #2E6DA4; color: #FFFFFF !important;
+        border: none; border-radius: 8px; font-weight: 600;
+        padding: 0.55rem 1rem; transition: background-color 0.2s ease;
     }
-    .stButton > button span,
-    .stButton > button p {
-        color: #FFFFFF !important;
-    }
-    .stButton > button:hover {
-        background-color: #1E4E79;
-        color: #FFFFFF !important;
-    }
-    /* 다운로드 버튼 */
+    .stButton > button span, .stButton > button p { color: #FFFFFF !important; }
+    .stButton > button:hover { background-color: #1E4E79; color: #FFFFFF !important; }
     .stDownloadButton > button {
-        background-color: #3A7CA5;
-        color: #FFFFFF !important;
-        border: none;
-        border-radius: 8px;
-        font-weight: 600;
+        background-color: #3A7CA5; color: #FFFFFF !important;
+        border: none; border-radius: 8px; font-weight: 600;
     }
-    .stDownloadButton > button span,
-    .stDownloadButton > button p {
-        color: #FFFFFF !important;
-    }
-    .stDownloadButton > button:hover {
-        background-color: #1E4E79;
-        color: #FFFFFF !important;
-    }
-    /* Streamlit 전역 Primary Color */
-    :root {
-        --primary-color: #2E6DA4;
-    }
-    /* 라디오 버튼 (사이드바 메뉴 선택) UI 파란색 계열 */
-    div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] p {
-        color: #111111;
-    }
-    div[data-baseweb="radio"] > div:first-child {
-        border-color: #2E6DA4 !important;
-    }
+    .stDownloadButton > button span, .stDownloadButton > button p { color: #FFFFFF !important; }
+    .stDownloadButton > button:hover { background-color: #1E4E79; color: #FFFFFF !important; }
+    :root { --primary-color: #2E6DA4; }
+    div[role="radiogroup"] label div[data-testid="stMarkdownContainer"] p { color: #111111; }
+    div[data-baseweb="radio"] > div:first-child { border-color: #2E6DA4 !important; }
     div[data-baseweb="radio"] input:checked + div {
-        background-color: #2E6DA4 !important;
-        border-color: #2E6DA4 !important;
+        background-color: #2E6DA4 !important; border-color: #2E6DA4 !important;
     }
-    div[data-baseweb="radio"] > div:first-child > div {
-        background-color: #2E6DA4 !important;
-    }
-    /* 슬라이더 (사이드바 + 메인 페이지 전체) UI 파란색 계열 */
+    div[data-baseweb="radio"] > div:first-child > div { background-color: #2E6DA4 !important; }
     div[data-testid="stSlider"] div[data-baseweb="slider"] > div > div > div:first-child {
         background-color: #2E6DA4 !important;
     }
     div[data-testid="stSlider"] div[data-baseweb="slider"] div[role="slider"] {
-        background-color: #2E6DA4 !important;
-        border-color: #2E6DA4 !important;
+        background-color: #2E6DA4 !important; border-color: #2E6DA4 !important;
     }
     div[data-testid="stSlider"] div[data-testid="stThumbValue"] {
-        color: #111111 !important;
-        font-weight: 700;
+        color: #111111 !important; font-weight: 700;
     }
-    /* 비밀번호 입력창 테두리 & 포커스 파란색 계열 */
     div[data-testid="stTextInput"] div[data-baseweb="input"] {
-        border: 1.5px solid #2E6DA4 !important;
-        border-radius: 8px !important;
-        background-color: #FFFFFF !important;
-        box-shadow: none !important;
+        border: 1.5px solid #2E6DA4 !important; border-radius: 8px !important;
+        background-color: #FFFFFF !important; box-shadow: none !important;
     }
     div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
         border: 2px solid #1E4E79 !important;
         box-shadow: 0 0 0 2px rgba(46, 109, 164, 0.2) !important;
     }
-    /* 숫자 입력창 & 셀렉트박스 포커스 테두리 파란색 계열 */
     div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
     div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within {
         border-color: #2E6DA4 !important;
     }
-    /* 데이터프레임 컨테이너 외곽 카드 효과 */
     div[data-testid="stDataFrame"] {
-        background-color: #FFFFFF;
-        border: 1px solid #CFE0F2;
-        border-radius: 10px;
-        padding: 4px;
+        background-color: #FFFFFF; border: 1px solid #CFE0F2;
+        border-radius: 10px; padding: 4px;
         box-shadow: 0 2px 6px rgba(27, 58, 92, 0.04);
     }
-    /* Metric 카드 꾸미기 */
     div[data-testid="stMetric"] {
-        background-color: #FFFFFF;
-        border: 1px solid #CFE0F2;
-        border-radius: 10px;
-        padding: 14px 16px;
+        background-color: #FFFFFF; border: 1px solid #CFE0F2;
+        border-radius: 10px; padding: 14px 16px;
         box-shadow: 0 2px 6px rgba(27, 58, 92, 0.05);
     }
-    div[data-testid="stMetricLabel"] {
-        color: #333333;
-        font-weight: 600;
-    }
-    div[data-testid="stMetricValue"] {
-        color: #111111;
-    }
-    /* 소개 박스 & 프로세스 카드 (글씨 검은색, 앞 점 & 불필요 여백 제거) */
+    div[data-testid="stMetricLabel"] { color: #333333; font-weight: 600; }
+    div[data-testid="stMetricValue"] { color: #111111; }
     .intro-box {
-        background-color: #FFFFFF;
-        border-left: 4px solid #2E6DA4;
-        border-radius: 8px;
-        padding: 16px 20px;
-        margin-bottom: 20px;
-        color: #111111;
-        font-size: 15px;
-        line-height: 1.75;
+        background-color: #FFFFFF; border-left: 4px solid #2E6DA4;
+        border-radius: 8px; padding: 16px 20px; margin-bottom: 20px;
+        color: #111111; font-size: 15px; line-height: 1.75;
         box-shadow: 0 1px 4px rgba(27, 58, 92, 0.04);
     }
     .process-box {
-        background-color: #FFFFFF;
-        border: 1px solid #D0E1F2;
-        border-radius: 10px;
-        padding: 16px 18px;
-        color: #111111;
-        font-size: 15px;
-        line-height: 1.85;
+        background-color: #FFFFFF; border: 1px solid #D0E1F2;
+        border-radius: 10px; padding: 16px 18px; color: #111111;
+        font-size: 15px; line-height: 1.85;
         box-shadow: 0 1px 4px rgba(27, 58, 92, 0.04);
     }
-    .process-box ul {
-        margin: 0 !important;
-        padding: 0 !important;
-        list-style: none !important;
-    }
-    .process-box li {
-        margin: 0 0 10px 0 !important;
-        padding: 0 !important;
-        color: #111111;
-    }
-    .process-box li:last-child {
-        margin-bottom: 0 !important;
-    }
-    /* 로그인 전용 중앙 카드 */
+    .process-box ul { margin: 0 !important; padding: 0 !important; list-style: none !important; }
+    .process-box li { margin: 0 0 10px 0 !important; padding: 0 !important; color: #111111; }
+    .process-box li:last-child { margin-bottom: 0 !important; }
     .login-card {
-        background-color: #FFFFFF;
-        border: 2px solid #2E6DA4;
-        border-radius: 16px;
-        padding: 40px 28px;
-        text-align: center;
+        background-color: #FFFFFF; border: 2px solid #2E6DA4;
+        border-radius: 16px; padding: 40px 28px; text-align: center;
         box-shadow: 0 4px 16px rgba(27, 58, 92, 0.08);
-        margin-top: 60px;
-        margin-bottom: 18px;
+        margin-top: 60px; margin-bottom: 18px;
     }
-    .login-title {
-        font-size: 32px;
-        font-weight: 800;
-        color: #111111;
-        margin-bottom: 14px;
-    }
-    .login-sub {
-        font-size: 16px;
-        color: #222222;
-        margin: 0;
-    }
+    .login-title { font-size: 32px; font-weight: 800; color: #111111; margin-bottom: 14px; }
+    .login-sub { font-size: 16px; color: #222222; margin: 0; }
     </style>
     """,
     unsafe_allow_html=True
@@ -284,7 +187,7 @@ def check_password():
 check_password()
 
 # ---------------------------------------------------------
-# 1. 기본 데이터 로드 (캐싱으로 속도 최적화)
+# 1. 기본 데이터 로드 & 원본 데이터 자동 전처리 함수
 # ---------------------------------------------------------
 @st.cache_data
 def load_default_data():
@@ -292,6 +195,78 @@ def load_default_data():
     retail = pd.read_csv("clean_retail.csv")
     retail["InvoiceDate"] = pd.to_datetime(retail["InvoiceDate"])
     return cust, retail
+
+@st.cache_data
+def auto_preprocess_raw(raw_df, top_n_items=50, obs_days=90):
+    """
+    원본 주문 데이터(Online Retail 형식)를 받아:
+    1) 결측치 / 취소 주문(C) / 음수 수량·단가 제거
+    2) TotalPrice 계산
+    3) 고객 RFM + 파생변수 + 90일 재구매 여부(Repurchase) 자동 생성
+    4) 연관분석용 상위 N개 상품 장바구니 데이터 반환
+    """
+    df = raw_df.copy()
+
+    # 필수 컬럼 점검
+    required_raw = {'InvoiceNo', 'Description', 'Quantity', 'InvoiceDate', 'UnitPrice', 'CustomerID'}
+    if not required_raw.issubset(df.columns):
+        return None, None, f"원본 데이터에 다음 필수 컬럼이 모두 필요합니다: {', '.join(sorted(required_raw))}"
+
+    # 1) 결측치 제거 & 데이터 타입 정리
+    df = df.dropna(subset=['InvoiceNo', 'Description', 'CustomerID', 'InvoiceDate'])
+    df['InvoiceNo'] = df['InvoiceNo'].astype(str)
+    df['Description'] = df['Description'].astype(str).str.strip()
+    df['InvoiceDate'] = pd.to_datetime(df['InvoiceDate'], errors='coerce')
+    df = df.dropna(subset=['InvoiceDate'])
+
+    # 2) 취소 주문('C' 시작) 및 반품·오류값 제거
+    df = df[~df['InvoiceNo'].str.startswith('C')]
+    df = df[(df['Quantity'] > 0) & (df['UnitPrice'] > 0)]
+
+    if df.empty:
+        return None, None, "전처리 후 남은 유효한 주문 데이터가 없습니다."
+
+    # 3) 주문금액(TotalPrice) 생성
+    df['TotalPrice'] = df['Quantity'] * df['UnitPrice']
+
+    # 4) 연관분석용 장바구니 데이터 (상위 인기 상품 top_n_items개)
+    top_items = df['Description'].value_counts().head(top_n_items).index
+    clean_retail = df[df['Description'].isin(top_items)][
+        ['InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice']
+    ].copy()
+
+    # 5) 재구매 예측용 고객 RFM 데이터 자동 생성
+    max_date = df['InvoiceDate'].max()
+    cutoff_date = max_date - pd.Timedelta(days=obs_days)
+
+    hist_df = df[df['InvoiceDate'] <= cutoff_date]
+    future_df = df[df['InvoiceDate'] > cutoff_date]
+
+    if hist_df.empty or future_df.empty:
+        # 기간이 짧은 데이터일 경우 전체 기간의 중앙 날짜로 자동 분할
+        mid_date = df['InvoiceDate'].min() + (max_date - df['InvoiceDate'].min()) / 2
+        cutoff_date = mid_date
+        hist_df = df[df['InvoiceDate'] <= cutoff_date]
+        future_df = df[df['InvoiceDate'] > cutoff_date]
+
+    rfm = hist_df.groupby('CustomerID').agg(
+        Recency=('InvoiceDate', lambda x: (cutoff_date - x.max()).days),
+        Frequency=('InvoiceNo', 'nunique'),
+        Monetary=('TotalPrice', 'sum'),
+        TotalQuantity=('Quantity', 'sum'),
+        UniqueItems=('Description', 'nunique'),
+        AvgUnitPrice=('UnitPrice', 'mean')
+    ).reset_index()
+
+    rfm['AvgOrderValue'] = rfm['Monetary'] / rfm['Frequency']
+    future_buyers = set(future_df['CustomerID'].unique())
+    rfm['Repurchase'] = rfm['CustomerID'].isin(future_buyers).astype(int)
+
+    # 모델 학습을 위해 최소 20명 이상, 양 클래스 존재 여부 확인
+    if len(rfm) < 20 or rfm['Repurchase'].nunique() < 2:
+        return None, None, "재구매(1)와 미구매(0) 고객이 모두 충분히 포함되어야 예측 모델을 학습할 수 있습니다."
+
+    return rfm, clean_retail, None
 
 # ---------------------------------------------------------
 # 2. 모델 학습 함수 (분류 3종: DT / 로짓 / ANN)
@@ -334,9 +309,9 @@ def train_models(df, test_size=0.3, max_depth=4):
         results.append({
             "Model": name,
             "Accuracy": round(accuracy_score(y_test, y_pred), 4),
-            "Precision": round(precision_score(y_test, y_pred), 4),
-            "Recall": round(recall_score(y_test, y_pred), 4),
-            "F1-Score": round(f1_score(y_test, y_pred), 4),
+            "Precision": round(precision_score(y_test, y_pred, zero_division=0), 4),
+            "Recall": round(recall_score(y_test, y_pred, zero_division=0), 4),
+            "F1-Score": round(f1_score(y_test, y_pred, zero_division=0), 4),
             "AUC": round(roc_auc_score(y_test, y_prob), 4)
         })
         fpr, tpr, _ = roc_curve(y_test, y_prob)
@@ -368,7 +343,7 @@ def run_apriori(df, min_support=0.02, min_confidence=0.3):
     return rules
 
 # ---------------------------------------------------------
-# 4. 사이드바 메뉴 구성 + 새 데이터 업로드 기능
+# 4. 사이드바 메뉴 구성 + 데이터 소스 선택 (기본 / 전처리 / 원본 자동전처리)
 # ---------------------------------------------------------
 st.sidebar.title("🛒 SmartCart AI")
 st.sidebar.caption("이커머스 재구매 예측 & 장바구니 추천")
@@ -389,10 +364,15 @@ test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.
 max_depth = st.sidebar.slider("의사결정나무 max_depth", 2, 10, 4, 1)
 
 st.sidebar.divider()
-st.sidebar.markdown("**📂 새 데이터 업로드 (선택)**")
-st.sidebar.caption("파일을 올리지 않으면 기본 데이터로 분석합니다.")
-uploaded_cust = st.sidebar.file_uploader("고객 RFM 데이터 (customers.csv 양식)", type=["csv"])
-uploaded_retail = st.sidebar.file_uploader("주문 데이터 (clean_retail.csv 양식)", type=["csv"])
+st.sidebar.markdown("**📂 데이터 소스 선택**")
+data_mode = st.sidebar.radio(
+    "업로드 방식",
+    [
+        "기본 데이터 사용",
+        "원본 주문 CSV 업로드 (자동 전처리)",
+        "전처리 완료 CSV 업로드"
+    ]
+)
 
 # 기본 데이터 먼저 로드
 try:
@@ -401,36 +381,48 @@ except FileNotFoundError:
     st.error("같은 폴더에 customers.csv와 clean_retail.csv 파일이 있는지 확인해 주세요.")
     st.stop()
 
-# 업로드 여부에 따라 데이터 교체
-required_cust_cols = {'Recency', 'Frequency', 'Monetary', 'TotalQuantity', 'UniqueItems', 'AvgUnitPrice', 'AvgOrderValue', 'Repurchase'}
-required_retail_cols = {'InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice'}
+cust_df = default_cust_df
+retail_df = default_retail_df
+data_status = "기본 데이터 (customers.csv / clean_retail.csv)"
 
-if uploaded_cust is not None:
-    temp_cust = pd.read_csv(uploaded_cust)
-    if required_cust_cols.issubset(temp_cust.columns):
-        cust_df = temp_cust
-        cust_source = f"업로드 파일 ({uploaded_cust.name})"
-    else:
-        st.sidebar.error("customers.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
-        cust_df = default_cust_df
-        cust_source = "기본 데이터 (customers.csv)"
-else:
-    cust_df = default_cust_df
-    cust_source = "기본 데이터 (customers.csv)"
+if data_mode == "원본 주문 CSV 업로드 (자동 전처리)":
+    st.sidebar.caption("필수 컬럼: InvoiceNo, Description, Quantity, InvoiceDate, UnitPrice, CustomerID")
+    raw_file = st.sidebar.file_uploader("원본 주문 데이터 CSV", type=["csv"])
+    if raw_file is not None:
+        raw_df = pd.read_csv(raw_file)
+        with st.spinner("원본 데이터를 자동 전처리하고 있습니다..."):
+            new_cust, new_retail, err = auto_preprocess_raw(raw_df)
+        if err:
+            st.sidebar.error(err)
+        else:
+            cust_df = new_cust
+            retail_df = new_retail
+            data_status = f"원본 자동 전처리 완료 ({raw_file.name})"
+            st.sidebar.success(f"자동 전처리 완료! 고객 {len(cust_df):,}명 / 주문 {retail_df['InvoiceNo'].nunique():,}건")
 
-if uploaded_retail is not None:
-    temp_retail = pd.read_csv(uploaded_retail)
-    if required_retail_cols.issubset(temp_retail.columns):
-        temp_retail["InvoiceDate"] = pd.to_datetime(temp_retail["InvoiceDate"])
-        retail_df = temp_retail
-        retail_source = f"업로드 파일 ({uploaded_retail.name})"
-    else:
-        st.sidebar.error("clean_retail.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
-        retail_df = default_retail_df
-        retail_source = "기본 데이터 (clean_retail.csv)"
-else:
-    retail_df = default_retail_df
-    retail_source = "기본 데이터 (clean_retail.csv)"
+elif data_mode == "전처리 완료 CSV 업로드":
+    uploaded_cust = st.sidebar.file_uploader("customers.csv 양식", type=["csv"])
+    uploaded_retail = st.sidebar.file_uploader("clean_retail.csv 양식", type=["csv"])
+
+    required_cust_cols = {'Recency', 'Frequency', 'Monetary', 'TotalQuantity', 'UniqueItems', 'AvgUnitPrice', 'AvgOrderValue', 'Repurchase'}
+    required_retail_cols = {'InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice'}
+
+    if uploaded_cust is not None:
+        temp_cust = pd.read_csv(uploaded_cust)
+        if required_cust_cols.issubset(temp_cust.columns):
+            cust_df = temp_cust
+            data_status = f"업로드 파일 ({uploaded_cust.name})"
+        else:
+            st.sidebar.error("customers.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+
+    if uploaded_retail is not None:
+        temp_retail = pd.read_csv(uploaded_retail)
+        if required_retail_cols.issubset(temp_retail.columns):
+            temp_retail["InvoiceDate"] = pd.to_datetime(temp_retail["InvoiceDate"])
+            retail_df = temp_retail
+            data_status += f" / {uploaded_retail.name}"
+        else:
+            st.sidebar.error("clean_retail.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
 
 models, res_df, roc_data, feature_cols, scaler = train_models(cust_df, test_size, max_depth)
 
@@ -442,12 +434,12 @@ if menu == "1. 대시보드 & 프로젝트 소개":
         '<div class="main-title">🛒 SmartCart AI: 재구매 예측 & 장바구니 묶음 추천 플랫폼</div>',
         unsafe_allow_html=True
     )
-    st.caption(f"현재 분석 데이터: {cust_source}  |  {retail_source}")
+    st.caption(f"현재 분석 데이터: {data_status}")
 
     st.markdown(
         """
         <div class="intro-box">
-            이 시스템은 <strong>Kaggle Online Retail (영국 시장)</strong> 데이터를 활용하여 다음과 같은 분석과 의사결정을 지원하는 웹앱입니다.<br>
+            이 시스템은 <strong>Kaggle Online Retail (영국 시장)</strong> 및 외부 원본 주문 CSV 데이터를 활용하여 다음과 같은 분석과 의사결정을 지원하는 웹앱입니다.<br>
             1. <strong>지도학습(분류 3종)</strong>으로 <strong>향후 90일 내 재구매할 고객</strong>을 예측합니다.<br>
             2. <strong>비지도학습(연관분석)</strong>으로 <strong>함께 구매할 확률이 높은 상품 조합</strong>을 도출합니다.<br>
             3. <strong>마케팅 ROI 시뮬레이터</strong>로 <strong>최적의 타깃 비율(cut-off)과 예상 순수익</strong>을 계산합니다.
@@ -468,7 +460,7 @@ if menu == "1. 대시보드 & 프로젝트 소개":
         """
         <div class="process-box">
             <ul>
-                <li><strong>Step 1. 데이터 전처리:</strong> 결측치와 취소 주문(C)을 제거한 뒤, 전체 데이터의 약 91%를 차지하는 영국 단일 시장을 추출하여 재구매 예측용(<code>customers.csv</code>)과 장바구니 분석용(<code>clean_retail.csv</code>) 데이터셋으로 가공합니다.</li>
+                <li><strong>Step 1. 데이터 전처리 (자동화 지원):</strong> 결측치와 취소 주문(C)을 제거하고, <code>TotalPrice</code> 계산 및 고객별 RFM 파생변수·재구매 여부(Y)를 자동 생성합니다.</li>
                 <li><strong>Step 2. 재구매 예측 (분류 모델):</strong> 고객의 과거 구매 행동(RFM 및 파생변수)을 바탕으로 의사결정나무(Decision Tree), 로지스틱 회귀(Logistic Regression), 인공신경망(ANN) 세 가지 모델을 학습하고 ROC-AUC 등 핵심 지표로 성능을 비교합니다.</li>
                 <li><strong>Step 3. 장바구니 분석 (연관 규칙):</strong> 비지도학습 기반의 <code>apriori</code> 알고리즘을 적용해 지지도(Support), 신뢰도(Confidence), 향상도(Lift)가 높은 상품 조합을 찾아내어 번들 추천에 활용합니다.</li>
                 <li><strong>Step 4. 비즈니스 활용 (ROI 시뮬레이터):</strong> 마케팅 예산, 쿠폰 단가, 판정 임계값(cut-off)을 직접 조절해 예상 순수익과 ROI를 시뮬레이션하고, 추출된 타깃 고객 명단을 CSV 파일로 다운로드할 수 있습니다.</li>
