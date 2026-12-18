@@ -668,7 +668,7 @@ elif menu == "3. 재구매 예측 (분류 3종)":
     st.pyplot(fig_tree)
 
 # ---------------------------------------------------------
-# 페이지 4: 장바구니 묶음 추천 (연관분석) + 향상도 히트맵
+# 페이지 4: 장바구니 묶음 추천 (연관분석) + 향상도 히트맵(축약 적용)
 # ---------------------------------------------------------
 elif menu == "4. 장바구니 묶음 추천 (연관분석)":
     st.title("🧺 장바구니 묶음 추천 (연관분석 · Apriori)")
@@ -686,30 +686,42 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
         show_cols = ["antecedents", "consequents", "support", "confidence", "lift"]
         st.dataframe(style_white_table(rules[show_cols].head(20).round(4)), use_container_width=True)
 
-        # [추가 기능 ①] 연관규칙 향상도(Lift) 히트맵 시각화
+        # [추가 기능 ①] 연관규칙 향상도(Lift) 히트맵 시각화 (긴 상품명 축약 적용)
         st.divider()
         st.subheader("📊 연관규칙 향상도(Lift) 히트맵 (상위 20개 규칙)")
-        st.caption("진한 칸일수록 조건 상품(행)을 살 때 결과 상품(열)을 함께 구매할 확률이 강합니다.")
+        st.caption("진한 칸일수록 조건 상품(행)을 살 때 결과 상품(열)을 함께 구매할 확률이 강합니다. (긴 상품명은 축약 표시)")
+
+        def shorten_label(text, max_len=20):
+            return text if len(text) <= max_len else text[:max_len] + "…"
+
         top_rules = rules.head(20).copy()
+        top_rules["ant_short"] = top_rules["antecedents"].apply(shorten_label)
+        top_rules["con_short"] = top_rules["consequents"].apply(shorten_label)
+
         pivot_lift = top_rules.pivot_table(
-            index="antecedents",
-            columns="consequents",
+            index="ant_short",
+            columns="con_short",
             values="lift",
             aggfunc="max"
         )
-        fig_lift, ax_lift = plt.subplots(figsize=(10, max(4.5, len(pivot_lift) * 0.45)))
+
+        fig_w = max(9, len(pivot_lift.columns) * 0.9)
+        fig_h = max(5, len(pivot_lift.index) * 0.55)
+        fig_lift, ax_lift = plt.subplots(figsize=(fig_w, fig_h))
         sns.heatmap(
             pivot_lift,
             annot=True,
-            fmt=".2f",
+            fmt=".1f",
+            annot_kws={"size": 8},
             cmap="Blues",
             linewidths=0.5,
+            linecolor="#EAF2F8",
             ax=ax_lift
         )
         ax_lift.set_xlabel("Consequents (Recommended Item)")
         ax_lift.set_ylabel("Antecedents (Condition Item)")
-        plt.xticks(rotation=45, ha="right")
-        plt.yticks(rotation=0)
+        ax_lift.tick_params(axis="x", labelsize=8, rotation=40)
+        ax_lift.tick_params(axis="y", labelsize=8, rotation=0)
         plt.tight_layout()
         st.pyplot(fig_lift)
 
