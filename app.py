@@ -668,7 +668,7 @@ elif menu == "3. 재구매 예측 (분류 3종)":
     st.pyplot(fig_tree)
 
 # ---------------------------------------------------------
-# 페이지 4: 장바구니 묶음 추천 (연관분석)
+# 페이지 4: 장바구니 묶음 추천 (연관분석) + 향상도 히트맵
 # ---------------------------------------------------------
 elif menu == "4. 장바구니 묶음 추천 (연관분석)":
     st.title("🧺 장바구니 묶음 추천 (연관분석 · Apriori)")
@@ -685,6 +685,33 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
         st.success(f"총 {len(rules)}개의 연관규칙이 발견되었습니다. (향상도 Lift 내림차순)")
         show_cols = ["antecedents", "consequents", "support", "confidence", "lift"]
         st.dataframe(style_white_table(rules[show_cols].head(20).round(4)), use_container_width=True)
+
+        # [추가 기능 ①] 연관규칙 향상도(Lift) 히트맵 시각화
+        st.divider()
+        st.subheader("📊 연관규칙 향상도(Lift) 히트맵 (상위 20개 규칙)")
+        st.caption("진한 칸일수록 조건 상품(행)을 살 때 결과 상품(열)을 함께 구매할 확률이 강합니다.")
+        top_rules = rules.head(20).copy()
+        pivot_lift = top_rules.pivot_table(
+            index="antecedents",
+            columns="consequents",
+            values="lift",
+            aggfunc="max"
+        )
+        fig_lift, ax_lift = plt.subplots(figsize=(10, max(4.5, len(pivot_lift) * 0.45)))
+        sns.heatmap(
+            pivot_lift,
+            annot=True,
+            fmt=".2f",
+            cmap="Blues",
+            linewidths=0.5,
+            ax=ax_lift
+        )
+        ax_lift.set_xlabel("Consequents (Recommended Item)")
+        ax_lift.set_ylabel("Antecedents (Condition Item)")
+        plt.xticks(rotation=45, ha="right")
+        plt.yticks(rotation=0)
+        plt.tight_layout()
+        st.pyplot(fig_lift)
 
         st.divider()
         st.subheader("🔍 특정 상품 선택 → 함께 사기 좋은 상품 Top 3 추천")
@@ -812,7 +839,6 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
         one_input = one_df if selected_model_name == "Decision Tree" else scaler.transform(one_df)
         prob_one = float(model.predict_proba(one_input)[0, 1])
 
-        # [추가 기능 ③] 개별 고객 맞춤 액션 제안 문구
         if prob_one >= cutoff:
             if in_monetary >= 1000 or in_freq >= 6:
                 action_msg = "VIP 감사 리워드 또는 연관 상품(4번 메뉴) 프리미엄 번들 업셀링을 권장합니다."
