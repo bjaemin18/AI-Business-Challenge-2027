@@ -24,6 +24,37 @@ st.set_page_config(
 )
 
 # ---------------------------------------------------------
+# 표(DataFrame) 하얀색 배경 + 검은 글씨 공통 스타일 함수
+# ---------------------------------------------------------
+def style_white_table(df, fmt=None):
+    styler = df.style.set_properties(**{
+        "background-color": "#FFFFFF",
+        "color": "#111111",
+        "border-color": "#D9E6F2"
+    }).set_table_styles([
+        {
+            "selector": "th",
+            "props": [
+                ("background-color", "#EBF2FA"),
+                ("color", "#111111"),
+                ("font-weight", "bold"),
+                ("border-color", "#D9E6F2")
+            ]
+        },
+        {
+            "selector": "td",
+            "props": [
+                ("background-color", "#FFFFFF"),
+                ("color", "#111111"),
+                ("border-color", "#D9E6F2")
+            ]
+        }
+    ])
+    if fmt is not None:
+        styler = styler.format(fmt)
+    return styler
+
+# ---------------------------------------------------------
 # 전역 푸른 계열 UI + 검은색 텍스트 (가독성 최적화)
 # ---------------------------------------------------------
 st.markdown(
@@ -131,6 +162,14 @@ st.markdown(
     div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
     div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within {
         border-color: #2E6DA4 !important;
+    }
+    /* 데이터프레임 컨테이너 외곽 카드 효과 */
+    div[data-testid="stDataFrame"] {
+        background-color: #FFFFFF;
+        border: 1px solid #CFE0F2;
+        border-radius: 10px;
+        padding: 4px;
+        box-shadow: 0 2px 6px rgba(27, 58, 92, 0.04);
     }
     /* Metric 카드 꾸미기 */
     div[data-testid="stMetric"] {
@@ -431,9 +470,9 @@ elif menu == "2. 데이터 탐색 (EDA)":
 
     with tab2:
         st.subheader("고객별 RFM 기초통계량")
-        st.dataframe(cust_df.describe().round(2), use_container_width=True)
+        st.dataframe(style_white_table(cust_df.describe().round(2), "{:.2f}"), use_container_width=True)
         st.subheader("미리보기 (상위 10행)")
-        st.dataframe(cust_df.head(10), use_container_width=True)
+        st.dataframe(style_white_table(cust_df.head(10)), use_container_width=True)
 
 # ---------------------------------------------------------
 # 페이지 3: 재구매 예측 (분류 3종)
@@ -443,7 +482,7 @@ elif menu == "3. 재구매 예측 (분류 3종)":
     st.caption("목표변수(Y): 이후 90일 내 재구매 여부 (1: 재구매, 0: 미구매)")
 
     st.subheader("1) 모델별 성능 비교표")
-    st.dataframe(res_df, use_container_width=True)
+    st.dataframe(style_white_table(res_df), use_container_width=True)
 
     col1, col2 = st.columns(2)
     with col1:
@@ -476,7 +515,7 @@ elif menu == "3. 재구매 예측 (분류 3종)":
         "Coef (β)": np.round(logit_model.coef_[0], 4),
         "Odds Ratio (e^β)": np.round(np.exp(logit_model.coef_[0]), 4)
     }).sort_values("Odds Ratio (e^β)", ascending=False)
-    st.dataframe(odds, use_container_width=True)
+    st.dataframe(style_white_table(odds), use_container_width=True)
 
 # ---------------------------------------------------------
 # 페이지 4: 장바구니 묶음 추천 (연관분석)
@@ -495,7 +534,7 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
     else:
         st.success(f"총 {len(rules)}개의 연관규칙이 발견되었습니다. (향상도 Lift 내림차순)")
         show_cols = ["antecedents", "consequents", "support", "confidence", "lift"]
-        st.dataframe(rules[show_cols].head(20).round(4), use_container_width=True)
+        st.dataframe(style_white_table(rules[show_cols].head(20).round(4)), use_container_width=True)
 
         st.divider()
         st.subheader("🔍 특정 상품 선택 → 함께 사기 좋은 상품 Top 3 추천")
@@ -544,7 +583,10 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
 
     st.divider()
     st.subheader("📋 추출된 타깃 고객 리스트 (상위 20명)")
-    st.dataframe(targeted.sort_values("Repurchase_Prob", ascending=False).head(20), use_container_width=True)
+    st.dataframe(
+        style_white_table(targeted.sort_values("Repurchase_Prob", ascending=False).head(20)),
+        use_container_width=True
+    )
 
     csv_data = targeted.to_csv(index=False).encode("utf-8-sig")
     st.download_button(
