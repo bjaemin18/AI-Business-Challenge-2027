@@ -651,7 +651,6 @@ elif menu == "3. 재구매 예측 (분류 3종)":
             plt.tight_layout()
             st.pyplot(fig_cm)
 
-    # [2순위 추가] 의사결정나무 plot_tree 시각화
     st.divider()
     st.subheader(f"6) 의사결정나무 분기 규칙 시각화 (max_depth={max_depth})")
     st.caption("어떤 조건(if-then)에 해당하는 고객이 재구매(1) 또는 미구매(0)로 분류되는지 직관적으로 확인할 수 있습니다.")
@@ -700,7 +699,7 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
             )
 
 # ---------------------------------------------------------
-# 페이지 5: 마케팅 ROI 시뮬레이터 + 최적 Cut-off 곡선 + 개별 고객 예측기
+# 페이지 5: 마케팅 ROI 시뮬레이터 + 최적 Cut-off 곡선 + 개별 고객 예측기 & 맞춤 액션 제안
 # ---------------------------------------------------------
 elif menu == "5. 마케팅 ROI 시뮬레이터":
     st.title("💰 마케팅 ROI 시뮬레이터 & 타깃 고객 추출")
@@ -785,7 +784,7 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
 
     st.divider()
     st.subheader("🎯 개별 고객 1명 재구매 예측 시뮬레이터")
-    st.caption(f"현재 선택된 모델({selected_model_name})과 판정 기준값(cut-off={cutoff})으로 단일 고객의 재구매 확률을 즉시 예측합니다.")
+    st.caption(f"현재 선택된 모델({selected_model_name})과 판정 기준값(cut-off={cutoff})으로 단일 고객의 재구매 확률을 즉시 예측하고 맞춤 마케팅 액션을 제안합니다.")
 
     i1, i2, i3 = st.columns(3)
     in_recency = i1.number_input("최근 구매 경과일 (Recency, 일)", min_value=0, max_value=3650, value=30, step=5)
@@ -813,7 +812,24 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
         one_input = one_df if selected_model_name == "Decision Tree" else scaler.transform(one_df)
         prob_one = float(model.predict_proba(one_input)[0, 1])
 
+        # [추가 기능 ③] 개별 고객 맞춤 액션 제안 문구
         if prob_one >= cutoff:
-            st.success(f"예측 재구매 확률: **{prob_one*100:.1f}%**  |  판정: **재구매 유력 (쿠폰 발송 권장 대상)**")
+            if in_monetary >= 1000 or in_freq >= 6:
+                action_msg = "VIP 감사 리워드 또는 연관 상품(4번 메뉴) 프리미엄 번들 업셀링을 권장합니다."
+            else:
+                action_msg = "장바구니 연관 상품(4번 메뉴)과 함께 할인 쿠폰을 발송해 객단가를 높이세요."
+            st.success(
+                f"예측 재구매 확률: **{prob_one*100:.1f}%**  |  판정: **재구매 유력 (쿠폰 발송 권장 대상)**\n\n"
+                f"💡 **맞춤 액션 제안:** {action_msg}"
+            )
         else:
-            st.warning(f"예측 재구매 확률: **{prob_one*100:.1f}%**  |  판정: **미구매 예상 (기준값 {cutoff*100:.0f}% 미만)**")
+            if in_recency >= 60:
+                action_msg = "마지막 구매 후 오래 지났습니다. 휴면 복귀 전용 기간 한정 할인 쿠폰을 권장합니다."
+            elif in_freq <= 2:
+                action_msg = "구매 횟수가 적은 고객입니다. 인기 상품 기반 첫 재구매 유도 번들 추천(4번 메뉴)을 권장합니다."
+            else:
+                action_msg = "무료배송 혜택이나 리마인드 메시지로 가벼운 재방문을 유도해 보세요."
+            st.warning(
+                f"예측 재구매 확률: **{prob_one*100:.1f}%**  |  판정: **미구매 예상 (기준값 {cutoff*100:.0f}% 미만)**\n\n"
+                f"💡 **맞춤 액션 제안:** {action_msg}"
+            )
