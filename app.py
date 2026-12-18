@@ -38,7 +38,7 @@ def style_white_table(df, fmt=None):
                 ("background-color", "#EBF2FA"),
                 ("color", "#111111"),
                 ("font-weight", "bold"),
-                ("border-color", "#D9E6F2")
+                ("border-color": "#D9E6F2")
             ]
         },
         {
@@ -46,7 +46,7 @@ def style_white_table(df, fmt=None):
             "props": [
                 ("background-color", "#FFFFFF"),
                 ("color", "#111111"),
-                ("border-color", "#D9E6F2")
+                ("border-color": "#D9E6F2")
             ]
         }
     ])
@@ -111,7 +111,6 @@ st.markdown(
     div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within {
         border-color: #2E6DA4 !important;
     }
-    /* 사이드바 컬럼 연결 토글(expander) 깔끔한 하얀 카드 스타일 */
     section[data-testid="stSidebar"] details {
         background-color: #FFFFFF;
         border: 1px solid #CFE0F2;
@@ -233,7 +232,6 @@ def auto_preprocess_raw(raw_df, top_n_items=50, obs_days=90):
     if not required_raw.issubset(df.columns):
         return None, None, f"다음 필수 컬럼이 모두 매핑되어야 합니다: {', '.join(sorted(required_raw))}"
 
-    # 1) 결측치 제거 & 데이터 타입 정리
     df = df.dropna(subset=['InvoiceNo', 'Description', 'CustomerID', 'InvoiceDate'])
     df['InvoiceNo'] = df['InvoiceNo'].astype(str)
     df['Description'] = df['Description'].astype(str).str.strip()
@@ -242,23 +240,19 @@ def auto_preprocess_raw(raw_df, top_n_items=50, obs_days=90):
     df['UnitPrice'] = pd.to_numeric(df['UnitPrice'], errors='coerce')
     df = df.dropna(subset=['InvoiceDate', 'Quantity', 'UnitPrice'])
 
-    # 2) 취소 주문('C' 시작) 및 반품·오류값 제거
     df = df[~df['InvoiceNo'].str.startswith('C')]
     df = df[(df['Quantity'] > 0) & (df['UnitPrice'] > 0)]
 
     if df.empty:
         return None, None, "전처리 후 남은 유효한 주문 데이터가 없습니다."
 
-    # 3) 주문금액(TotalPrice) 생성
     df['TotalPrice'] = df['Quantity'] * df['UnitPrice']
 
-    # 4) 연관분석용 장바구니 데이터 (상위 인기 상품 top_n_items개)
     top_items = df['Description'].value_counts().head(top_n_items).index
     clean_retail = df[df['Description'].isin(top_items)][
         ['InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice']
     ].copy()
 
-    # 5) 재구매 예측용 고객 RFM 데이터 자동 생성
     max_date = df['InvoiceDate'].max()
     cutoff_date = max_date - pd.Timedelta(days=obs_days)
 
@@ -364,12 +358,11 @@ def run_apriori(df, min_support=0.02, min_confidence=0.3):
     return rules
 
 # ---------------------------------------------------------
-# 4. 사이드바 구성 (컬럼 연결 부분만 토글로 접기/펼치기)
+# 4. 사이드바 구성
 # ---------------------------------------------------------
 st.sidebar.title("🛒 SmartCart AI")
 st.sidebar.caption("이커머스 재구매 예측 & 장바구니 추천")
 
-# [1] 데이터 소스 선택 (항상 펼쳐짐)
 st.sidebar.markdown("**📂 데이터 소스 선택**")
 data_mode = st.sidebar.radio(
     "업로드 방식",
@@ -401,7 +394,6 @@ if data_mode == "원본 주문 CSV 업로드 (자동 매핑/전처리)":
 
         cols = list(raw_df.columns)
 
-        # 컬럼 연결 부분만 토글(expander)로 접고 펼칠 수 있게 구성
         with st.sidebar.expander("🔗 컬럼 연결 (자동 추천)", expanded=False):
             c_inv = st.selectbox("주문번호 열", cols, index=guess_col_index(cols, ["invoice", "order", "주문", "영수증"]))
             c_desc = st.selectbox("상품명 열", cols, index=guess_col_index(cols, ["desc", "item", "product", "상품", "품목"]))
@@ -458,7 +450,6 @@ elif data_mode == "전처리 완료 CSV 업로드":
         else:
             st.sidebar.error("clean_retail.csv 인코딩 오류 또는 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
 
-# [2] 메뉴 선택
 st.sidebar.divider()
 st.sidebar.markdown("**📌 메뉴 선택**")
 menu = st.sidebar.radio(
@@ -473,7 +464,6 @@ menu = st.sidebar.radio(
     label_visibility="collapsed"
 )
 
-# [3] 모델 설정
 st.sidebar.divider()
 st.sidebar.markdown("**⚙️ 모델 설정 (분류 3종 공통)**")
 test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.05)
@@ -635,7 +625,7 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
             )
 
 # ---------------------------------------------------------
-# 페이지 5: 마케팅 ROI 시뮬레이터
+# 페이지 5: 마케팅 ROI 시뮬레이터 + 개별 고객 1명 예측기
 # ---------------------------------------------------------
 elif menu == "5. 마케팅 ROI 시뮬레이터":
     st.title("💰 마케팅 ROI 시뮬레이터 & 타깃 고객 추출")
@@ -681,3 +671,39 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
         file_name="target_customers.csv",
         mime="text/csv"
     )
+
+    # [추가 기능 1] 개별 고객 1명 실시간 재구매 예측기
+    st.divider()
+    st.subheader("🎯 개별 고객 1명 재구매 예측 시뮬레이터")
+    st.caption(f"현재 선택된 모델({selected_model_name})과 판정 기준값(cut-off={cutoff})으로 단일 고객의 재구매 확률을 즉시 예측합니다.")
+
+    i1, i2, i3 = st.columns(3)
+    in_recency = i1.number_input("최근 구매 경과일 (Recency, 일)", min_value=0, max_value=3650, value=30, step=5)
+    in_freq = i2.number_input("총 구매 횟수 (Frequency, 회)", min_value=1, max_value=500, value=4, step=1)
+    in_monetary = i3.number_input("총 구매 금액 (Monetary, £)", min_value=1.0, value=500.0, step=50.0)
+
+    i4, i5, i6 = st.columns(3)
+    in_qty = i4.number_input("총 구매 수량 (TotalQuantity, 개)", min_value=1, value=50, step=5)
+    in_unique = i5.number_input("구매 상품 종류 수 (UniqueItems, 개)", min_value=1, value=15, step=1)
+    in_price = i6.number_input("평균 단가 (AvgUnitPrice, £)", min_value=0.1, value=3.0, step=0.5)
+
+    in_aov = in_monetary / in_freq
+    st.caption(f"자동 계산된 객단가(AvgOrderValue): £ {in_aov:,.2f}")
+
+    if st.button("🔮 이 고객의 재구매 확률 예측하기", use_container_width=True):
+        one_df = pd.DataFrame([{
+            "Recency": in_recency,
+            "Frequency": in_freq,
+            "Monetary": in_monetary,
+            "TotalQuantity": in_qty,
+            "UniqueItems": in_unique,
+            "AvgUnitPrice": in_price,
+            "AvgOrderValue": in_aov
+        }])
+        one_input = one_df if selected_model_name == "Decision Tree" else scaler.transform(one_df)
+        prob_one = float(model.predict_proba(one_input)[0, 1])
+
+        if prob_one >= cutoff:
+            st.success(f"예측 재구매 확률: **{prob_one*100:.1f}%**  |  판정: **재구매 유력 (쿠폰 발송 권장 대상)**")
+        else:
+            st.warning(f"예측 재구매 확률: **{prob_one*100:.1f}%**  |  판정: **미구매 예상 (기준값 {cutoff*100:.0f}% 미만)**")
