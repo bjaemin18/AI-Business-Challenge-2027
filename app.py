@@ -453,22 +453,50 @@ elif data_mode == "전처리 완료 CSV 업로드":
     required_cust_cols = {'Recency', 'Frequency', 'Monetary', 'TotalQuantity', 'UniqueItems', 'AvgUnitPrice', 'AvgOrderValue', 'Repurchase'}
     required_retail_cols = {'InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice'}
 
-    if uploaded_cust is not None:
-        temp_cust = read_csv_auto(uploaded_cust)
-        if temp_cust is not None and required_cust_cols.issubset(temp_cust.columns):
-            cust_df = temp_cust
-            data_status = f"업로드 파일 ({uploaded_cust.name})"
-        else:
-            st.sidebar.error("customers.csv 인코딩 오류 또는 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+    if uploaded_cust is not None or uploaded_retail is not None:
+        if st.sidebar.button("🔄 데이터 적용 & 분석 시작", use_container_width=True):
+            applied_names = []
+            has_error = False
 
-    if uploaded_retail is not None:
-        temp_retail = read_csv_auto(uploaded_retail)
-        if temp_retail is not None and required_retail_cols.issubset(temp_retail.columns):
-            temp_retail["InvoiceDate"] = pd.to_datetime(temp_retail["InvoiceDate"])
-            retail_df = temp_retail
-            data_status += f" / {uploaded_retail.name}"
-        else:
-            st.sidebar.error("clean_retail.csv 인코딩 오류 또는 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+            if uploaded_cust is not None:
+                temp_cust = read_csv_auto(uploaded_cust)
+                if temp_cust is not None and required_cust_cols.issubset(temp_cust.columns):
+                    st.session_state["pre_cust"] = temp_cust
+                    st.session_state["pre_cust_name"] = uploaded_cust.name
+                    applied_names.append(uploaded_cust.name)
+                else:
+                    st.sidebar.error("customers.csv 인코딩 오류 또는 필수 컬럼이 부족합니다.")
+                    has_error = True
+
+            if uploaded_retail is not None:
+                temp_retail = read_csv_auto(uploaded_retail)
+                if temp_retail is not None and required_retail_cols.issubset(temp_retail.columns):
+                    temp_retail["InvoiceDate"] = pd.to_datetime(temp_retail["InvoiceDate"], errors="coerce")
+                    temp_retail = temp_retail.dropna(subset=["InvoiceDate"])
+                    st.session_state["pre_retail"] = temp_retail
+                    st.session_state["pre_retail_name"] = uploaded_retail.name
+                    applied_names.append(uploaded_retail.name)
+                else:
+                    st.sidebar.error("clean_retail.csv 인코딩 오류 또는 필수 컬럼이 부족합니다.")
+                    has_error = True
+
+            if not has_error and applied_names:
+                c_cnt = len(st.session_state.get("pre_cust", default_cust_df))
+                r_cnt = st.session_state.get("pre_retail", default_retail_df)["InvoiceNo"].nunique()
+                st.sidebar.success(f"적용 완료! ({', '.join(applied_names)})\n고객 {c_cnt:,}명 / 주문 {r_cnt:,}건")
+
+    if "pre_cust" in st.session_state:
+        cust_df = st.session_state["pre_cust"]
+    if "pre_retail" in st.session_state:
+        retail_df = st.session_state["pre_retail"]
+
+    if "pre_cust_name" in st.session_state or "pre_retail_name" in st.session_state:
+        names = []
+        if "pre_cust_name" in st.session_state:
+            names.append(st.session_state["pre_cust_name"])
+        if "pre_retail_name" in st.session_state:
+            names.append(st.session_state["pre_retail_name"])
+        data_status = f"전처리 파일 적용 완료 ({' / '.join(names)})"
 
 st.sidebar.divider()
 st.sidebar.markdown("**📌 메뉴 선택**")
@@ -812,7 +840,6 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
         use_container_width=True
     )
 
-    # [추가 기능 ②] CSV + 원클릭 분석 요약 HTML 보고서 다운로드 버튼
     dl_col1, dl_col2 = st.columns(2)
     with dl_col1:
         csv_data = targeted.to_csv(index=False).encode("utf-8-sig")
