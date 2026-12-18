@@ -46,7 +46,7 @@ def style_white_table(df, fmt=None):
             "props": [
                 ("background-color", "#FFFFFF"),
                 ("color", "#111111"),
-                ("border-color": "#D9E6F2")
+                ("border-color", "#D9E6F2")
             ]
         }
     ])
