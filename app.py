@@ -355,7 +355,8 @@ data_mode = st.sidebar.radio(
         "기본 데이터 사용",
         "원본 주문 CSV 업로드 (자동 매핑/전처리)",
         "전처리 완료 CSV 업로드"
-    ]
+    ],
+    label_visibility="collapsed"
 )
 
 try:
@@ -432,6 +433,7 @@ elif data_mode == "전처리 완료 CSV 업로드":
 
 # [2] 메뉴 선택
 st.sidebar.divider()
+st.sidebar.markdown("**📌 메뉴 선택**")
 menu = st.sidebar.radio(
     "메뉴 선택",
     [
@@ -440,12 +442,13 @@ menu = st.sidebar.radio(
         "3. 재구매 예측 (분류 3종)",
         "4. 장바구니 묶음 추천 (연관분석)",
         "5. 마케팅 ROI 시뮬레이터"
-    ]
+    ],
+    label_visibility="collapsed"
 )
 
 # [3] 모델 설정
 st.sidebar.divider()
-st.sidebar.markdown("**모델 설정 (분류 3종 공통)**")
+st.sidebar.markdown("**⚙️ 모델 설정 (분류 3종 공통)**")
 test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.05)
 max_depth = st.sidebar.slider("의사결정나무 max_depth", 2, 10, 4, 1)
 
