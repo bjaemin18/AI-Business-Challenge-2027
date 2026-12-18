@@ -487,10 +487,11 @@ elif menu == "3. 재구매 예측 (분류 3종)":
     col1, col2 = st.columns(2)
     with col1:
         st.subheader("2) ROC 곡선 비교")
-        blue_palette = ["#1B4F72", "#2E86C1", "#5DADE2"]
+        # 색상이 확 구분되는 팔레트 (파랑 / 빨강 / 초록)
+        color_palette = ["#1F77B4", "#D62728", "#2CA02C"]
         fig, ax = plt.subplots(figsize=(6, 4.5))
-        for (name, (fpr, tpr, auc_val)), color in zip(roc_data.items(), blue_palette):
-            ax.plot(fpr, tpr, label=f"{name} (AUC={auc_val:.3f})", color=color, linewidth=2)
+        for (name, (fpr, tpr, auc_val)), color in zip(roc_data.items(), color_palette):
+            ax.plot(fpr, tpr, label=f"{name} (AUC={auc_val:.3f})", color=color, linewidth=2.2)
         ax.plot([0, 1], [0, 1], "k--", alpha=0.5, label="Random (0.500)")
         ax.set_xlabel("False Positive Rate")
         ax.set_ylabel("True Positive Rate (Recall)")
