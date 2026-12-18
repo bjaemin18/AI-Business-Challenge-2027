@@ -38,7 +38,7 @@ def style_white_table(df, fmt=None):
                 ("background-color", "#EBF2FA"),
                 ("color", "#111111"),
                 ("font-weight", "bold"),
-                ("border-color", "#D9E6F2")
+                ("border-color": "#D9E6F2")
             ]
         },
         {
@@ -46,7 +46,7 @@ def style_white_table(df, fmt=None):
             "props": [
                 ("background-color", "#FFFFFF"),
                 ("color", "#111111"),
-                ("border-color", "#D9E6F2")
+                ("border-color": "#D9E6F2")
             ]
         }
     ])
@@ -187,7 +187,7 @@ def check_password():
 check_password()
 
 # ---------------------------------------------------------
-# 1. 기본 데이터 로드 & 원본 데이터 자동 전처리 함수
+# 1. 기본 데이터 로드 & 자동 매핑/전처리 함수
 # ---------------------------------------------------------
 @st.cache_data
 def load_default_data():
@@ -196,28 +196,29 @@ def load_default_data():
     retail["InvoiceDate"] = pd.to_datetime(retail["InvoiceDate"])
     return cust, retail
 
+def guess_col_index(cols, keywords):
+    for i, col in enumerate(cols):
+        low = str(col).lower()
+        if any(kw in low for kw in keywords):
+            return i
+    return 0
+
 @st.cache_data
 def auto_preprocess_raw(raw_df, top_n_items=50, obs_days=90):
-    """
-    원본 주문 데이터(Online Retail 형식)를 받아:
-    1) 결측치 / 취소 주문(C) / 음수 수량·단가 제거
-    2) TotalPrice 계산
-    3) 고객 RFM + 파생변수 + 90일 재구매 여부(Repurchase) 자동 생성
-    4) 연관분석용 상위 N개 상품 장바구니 데이터 반환
-    """
     df = raw_df.copy()
 
-    # 필수 컬럼 점검
     required_raw = {'InvoiceNo', 'Description', 'Quantity', 'InvoiceDate', 'UnitPrice', 'CustomerID'}
     if not required_raw.issubset(df.columns):
-        return None, None, f"원본 데이터에 다음 필수 컬럼이 모두 필요합니다: {', '.join(sorted(required_raw))}"
+        return None, None, f"다음 필수 컬럼이 모두 매핑되어야 합니다: {', '.join(sorted(required_raw))}"
 
     # 1) 결측치 제거 & 데이터 타입 정리
     df = df.dropna(subset=['InvoiceNo', 'Description', 'CustomerID', 'InvoiceDate'])
     df['InvoiceNo'] = df['InvoiceNo'].astype(str)
     df['Description'] = df['Description'].astype(str).str.strip()
     df['InvoiceDate'] = pd.to_datetime(df['InvoiceDate'], errors='coerce')
-    df = df.dropna(subset=['InvoiceDate'])
+    df['Quantity'] = pd.to_numeric(df['Quantity'], errors='coerce')
+    df['UnitPrice'] = pd.to_numeric(df['UnitPrice'], errors='coerce')
+    df = df.dropna(subset=['InvoiceDate', 'Quantity', 'UnitPrice'])
 
     # 2) 취소 주문('C' 시작) 및 반품·오류값 제거
     df = df[~df['InvoiceNo'].str.startswith('C')]
@@ -243,7 +244,6 @@ def auto_preprocess_raw(raw_df, top_n_items=50, obs_days=90):
     future_df = df[df['InvoiceDate'] > cutoff_date]
 
     if hist_df.empty or future_df.empty:
-        # 기간이 짧은 데이터일 경우 전체 기간의 중앙 날짜로 자동 분할
         mid_date = df['InvoiceDate'].min() + (max_date - df['InvoiceDate'].min()) / 2
         cutoff_date = mid_date
         hist_df = df[df['InvoiceDate'] <= cutoff_date]
@@ -262,7 +262,6 @@ def auto_preprocess_raw(raw_df, top_n_items=50, obs_days=90):
     future_buyers = set(future_df['CustomerID'].unique())
     rfm['Repurchase'] = rfm['CustomerID'].isin(future_buyers).astype(int)
 
-    # 모델 학습을 위해 최소 20명 이상, 양 클래스 존재 여부 확인
     if len(rfm) < 20 or rfm['Repurchase'].nunique() < 2:
         return None, None, "재구매(1)와 미구매(0) 고객이 모두 충분히 포함되어야 예측 모델을 학습할 수 있습니다."
 
@@ -343,38 +342,22 @@ def run_apriori(df, min_support=0.02, min_confidence=0.3):
     return rules
 
 # ---------------------------------------------------------
-# 4. 사이드바 메뉴 구성 + 데이터 소스 선택 (기본 / 전처리 / 원본 자동전처리)
+# 4. 사이드바 구성 (순서: 1. 데이터 소스 선택 → 2. 메뉴 선택 → 3. 모델 설정)
 # ---------------------------------------------------------
 st.sidebar.title("🛒 SmartCart AI")
 st.sidebar.caption("이커머스 재구매 예측 & 장바구니 추천")
-menu = st.sidebar.radio(
-    "메뉴 선택",
-    [
-        "1. 대시보드 & 프로젝트 소개",
-        "2. 데이터 탐색 (EDA)",
-        "3. 재구매 예측 (분류 3종)",
-        "4. 장바구니 묶음 추천 (연관분석)",
-        "5. 마케팅 ROI 시뮬레이터"
-    ]
-)
 
-st.sidebar.divider()
-st.sidebar.markdown("**모델 설정 (분류 3종 공통)**")
-test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.05)
-max_depth = st.sidebar.slider("의사결정나무 max_depth", 2, 10, 4, 1)
-
-st.sidebar.divider()
+# [1] 데이터 소스 선택
 st.sidebar.markdown("**📂 데이터 소스 선택**")
 data_mode = st.sidebar.radio(
     "업로드 방식",
     [
         "기본 데이터 사용",
-        "원본 주문 CSV 업로드 (자동 전처리)",
+        "원본 주문 CSV 업로드 (자동 매핑/전처리)",
         "전처리 완료 CSV 업로드"
     ]
 )
 
-# 기본 데이터 먼저 로드
 try:
     default_cust_df, default_retail_df = load_default_data()
 except FileNotFoundError:
@@ -385,20 +368,43 @@ cust_df = default_cust_df
 retail_df = default_retail_df
 data_status = "기본 데이터 (customers.csv / clean_retail.csv)"
 
-if data_mode == "원본 주문 CSV 업로드 (자동 전처리)":
-    st.sidebar.caption("필수 컬럼: InvoiceNo, Description, Quantity, InvoiceDate, UnitPrice, CustomerID")
+if data_mode == "원본 주문 CSV 업로드 (자동 매핑/전처리)":
     raw_file = st.sidebar.file_uploader("원본 주문 데이터 CSV", type=["csv"])
     if raw_file is not None:
         raw_df = pd.read_csv(raw_file)
-        with st.spinner("원본 데이터를 자동 전처리하고 있습니다..."):
-            new_cust, new_retail, err = auto_preprocess_raw(raw_df)
-        if err:
-            st.sidebar.error(err)
-        else:
-            cust_df = new_cust
-            retail_df = new_retail
-            data_status = f"원본 자동 전처리 완료 ({raw_file.name})"
-            st.sidebar.success(f"자동 전처리 완료! 고객 {len(cust_df):,}명 / 주문 {retail_df['InvoiceNo'].nunique():,}건")
+        cols = list(raw_df.columns)
+
+        st.sidebar.markdown("**🔗 컬럼 연결 (자동 추천)**")
+        c_inv = st.sidebar.selectbox("주문번호 열", cols, index=guess_col_index(cols, ["invoice", "order", "주문", "영수증"]))
+        c_desc = st.sidebar.selectbox("상품명 열", cols, index=guess_col_index(cols, ["desc", "item", "product", "상품", "품목"]))
+        c_qty = st.sidebar.selectbox("수량 열", cols, index=guess_col_index(cols, ["qty", "quant", "수량", "개수"]))
+        c_date = st.sidebar.selectbox("주문일 열", cols, index=guess_col_index(cols, ["date", "time", "일", "날짜"]))
+        c_price = st.sidebar.selectbox("단가 열", cols, index=guess_col_index(cols, ["price", "cost", "단가", "가격", "금액"]))
+        c_cust = st.sidebar.selectbox("고객ID 열", cols, index=guess_col_index(cols, ["cust", "user", "member", "고객", "회원", "id"]))
+
+        if st.sidebar.button("🔄 매핑 적용 & 분석 시작", use_container_width=True):
+            mapped_df = raw_df.rename(columns={
+                c_inv: 'InvoiceNo',
+                c_desc: 'Description',
+                c_qty: 'Quantity',
+                c_date: 'InvoiceDate',
+                c_price: 'UnitPrice',
+                c_cust: 'CustomerID'
+            })
+            with st.spinner("자동 전처리 및 모델 재학습 중..."):
+                new_cust, new_retail, err = auto_preprocess_raw(mapped_df)
+            if err:
+                st.sidebar.error(err)
+            else:
+                st.session_state["custom_cust"] = new_cust
+                st.session_state["custom_retail"] = new_retail
+                st.session_state["custom_name"] = raw_file.name
+                st.sidebar.success(f"완료! 고객 {len(new_cust):,}명 / 주문 {new_retail['InvoiceNo'].nunique():,}건")
+
+        if "custom_cust" in st.session_state:
+            cust_df = st.session_state["custom_cust"]
+            retail_df = st.session_state["custom_retail"]
+            data_status = f"원본 자동 매핑 완료 ({st.session_state['custom_name']})"
 
 elif data_mode == "전처리 완료 CSV 업로드":
     uploaded_cust = st.sidebar.file_uploader("customers.csv 양식", type=["csv"])
@@ -423,6 +429,25 @@ elif data_mode == "전처리 완료 CSV 업로드":
             data_status += f" / {uploaded_retail.name}"
         else:
             st.sidebar.error("clean_retail.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+
+# [2] 메뉴 선택
+st.sidebar.divider()
+menu = st.sidebar.radio(
+    "메뉴 선택",
+    [
+        "1. 대시보드 & 프로젝트 소개",
+        "2. 데이터 탐색 (EDA)",
+        "3. 재구매 예측 (분류 3종)",
+        "4. 장바구니 묶음 추천 (연관분석)",
+        "5. 마케팅 ROI 시뮬레이터"
+    ]
+)
+
+# [3] 모델 설정
+st.sidebar.divider()
+st.sidebar.markdown("**모델 설정 (분류 3종 공통)**")
+test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.05)
+max_depth = st.sidebar.slider("의사결정나무 max_depth", 2, 10, 4, 1)
 
 models, res_df, roc_data, feature_cols, scaler = train_models(cust_df, test_size, max_depth)
 
@@ -460,7 +485,7 @@ if menu == "1. 대시보드 & 프로젝트 소개":
         """
         <div class="process-box">
             <ul>
-                <li><strong>Step 1. 데이터 전처리 (자동화 지원):</strong> 결측치와 취소 주문(C)을 제거하고, <code>TotalPrice</code> 계산 및 고객별 RFM 파생변수·재구매 여부(Y)를 자동 생성합니다.</li>
+                <li><strong>Step 1. 데이터 전처리 (자동 매핑/전처리):</strong> 어떤 컬럼명의 원본 CSV든 드롭다운 매핑으로 불러와 결측치와 취소 주문(C)을 제거하고, <code>TotalPrice</code> 계산 및 고객별 RFM 파생변수·재구매 여부(Y)를 자동 생성합니다.</li>
                 <li><strong>Step 2. 재구매 예측 (분류 모델):</strong> 고객의 과거 구매 행동(RFM 및 파생변수)을 바탕으로 의사결정나무(Decision Tree), 로지스틱 회귀(Logistic Regression), 인공신경망(ANN) 세 가지 모델을 학습하고 ROC-AUC 등 핵심 지표로 성능을 비교합니다.</li>
                 <li><strong>Step 3. 장바구니 분석 (연관 규칙):</strong> 비지도학습 기반의 <code>apriori</code> 알고리즘을 적용해 지지도(Support), 신뢰도(Confidence), 향상도(Lift)가 높은 상품 조합을 찾아내어 번들 추천에 활용합니다.</li>
                 <li><strong>Step 4. 비즈니스 활용 (ROI 시뮬레이터):</strong> 마케팅 예산, 쿠폰 단가, 판정 임계값(cut-off)을 직접 조절해 예상 순수익과 ROI를 시뮬레이션하고, 추출된 타깃 고객 명단을 CSV 파일로 다운로드할 수 있습니다.</li>
