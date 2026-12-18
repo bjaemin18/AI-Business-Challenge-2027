@@ -428,7 +428,6 @@ if data_mode == "원본 주문 CSV 업로드 (자동 매핑/전처리)":
             retail_df = st.session_state["custom_retail"]
             data_status = f"원본 자동 매핑 완료 ({st.session_state['custom_name']})"
 
-            # [추가 기능 4] 전처리 완료된 CSV 다운로드 버튼
             st.sidebar.caption("📥 전처리 완료 데이터 다운로드")
             dl_cust_csv = cust_df.to_csv(index=False).encode("utf-8-sig")
             dl_retail_csv = retail_df.to_csv(index=False).encode("utf-8-sig")
@@ -684,7 +683,7 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
             )
 
 # ---------------------------------------------------------
-# 페이지 5: 마케팅 ROI 시뮬레이터 + 개별 고객 1명 예측기
+# 페이지 5: 마케팅 ROI 시뮬레이터 + 최적 Cut-off 곡선 + 개별 고객 예측기
 # ---------------------------------------------------------
 elif menu == "5. 마케팅 ROI 시뮬레이터":
     st.title("💰 마케팅 ROI 시뮬레이터 & 타깃 고객 추출")
@@ -715,6 +714,42 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
     m2.metric("예상 재구매 고객", f"{actual_buyers:,} 명")
     m3.metric("예상 순수익", f"£ {net_profit:,.0f}")
     m4.metric("예상 ROI", f"{roi:,.1f}%")
+
+    # [1순위 추가] 최적 Cut-off 자동 추천 & ROI(순수익) 곡선 그래프
+    st.divider()
+    st.subheader("📈 최적 Cut-off 자동 추천 & 예상 순수익 곡선")
+
+    cutoffs = np.round(np.arange(0.05, 0.96, 0.05), 2)
+    profits = []
+    for c in cutoffs:
+        t_mask = probs >= c
+        n_t = int(t_mask.sum())
+        buyers_t = int(cust_df["Repurchase"].values[t_mask].sum())
+        p_t = buyers_t * expected_profit - n_t * coupon_cost
+        profits.append(p_t)
+
+    best_idx = int(np.argmax(profits))
+    best_cutoff = float(cutoffs[best_idx])
+    best_profit = float(profits[best_idx])
+
+    st.info(
+        f"💡 현재 조건(쿠폰 단가 £{coupon_cost}, 기대 마진 £{expected_profit})에서 "
+        f"예상 순수익이 최대가 되는 **최적 Cut-off는 `{best_cutoff:.2f}`** 이며, "
+        f"예상 최대 순수익은 **£ {best_profit:,.0f}** 입니다."
+    )
+
+    fig_roi, ax_roi = plt.subplots(figsize=(8.5, 3.8))
+    ax_roi.plot(cutoffs, profits, marker="o", color="#2E6DA4", linewidth=2.2, label="Net Profit (£)")
+    ax_roi.axvline(best_cutoff, color="#D62728", linestyle="--", linewidth=1.8, label=f"Best cut-off ({best_cutoff:.2f})")
+    ax_roi.axvline(cutoff, color="#2CA02C", linestyle=":", linewidth=2.0, label=f"Current cut-off ({cutoff:.2f})")
+    ax_roi.scatter([best_cutoff], [best_profit], color="#D62728", s=90, zorder=5)
+    ax_roi.set_xlabel("Cut-off Threshold")
+    ax_roi.set_ylabel("Expected Net Profit (£)")
+    ax_roi.spines["top"].set_visible(False)
+    ax_roi.spines["right"].set_visible(False)
+    ax_roi.legend()
+    plt.tight_layout()
+    st.pyplot(fig_roi)
 
     st.divider()
     st.subheader("📋 추출된 타깃 고객 리스트 (상위 20명)")
