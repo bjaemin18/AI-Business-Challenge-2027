@@ -284,20 +284,14 @@ def check_password():
 check_password()
 
 # ---------------------------------------------------------
-# 1. 데이터 로드 (캐싱으로 속도 최적화)
+# 1. 기본 데이터 로드 (캐싱으로 속도 최적화)
 # ---------------------------------------------------------
 @st.cache_data
-def load_data():
+def load_default_data():
     cust = pd.read_csv("customers.csv")
     retail = pd.read_csv("clean_retail.csv")
     retail["InvoiceDate"] = pd.to_datetime(retail["InvoiceDate"])
     return cust, retail
-
-try:
-    cust_df, retail_df = load_data()
-except FileNotFoundError:
-    st.error("같은 폴더에 customers.csv와 clean_retail.csv 파일이 있는지 확인해 주세요.")
-    st.stop()
 
 # ---------------------------------------------------------
 # 2. 모델 학습 함수 (분류 3종: DT / 로짓 / ANN)
@@ -374,7 +368,7 @@ def run_apriori(df, min_support=0.02, min_confidence=0.3):
     return rules
 
 # ---------------------------------------------------------
-# 4. 사이드바 메뉴 구성
+# 4. 사이드바 메뉴 구성 + 새 데이터 업로드 기능
 # ---------------------------------------------------------
 st.sidebar.title("🛒 SmartCart AI")
 st.sidebar.caption("이커머스 재구매 예측 & 장바구니 추천")
@@ -394,6 +388,50 @@ st.sidebar.markdown("**모델 설정 (분류 3종 공통)**")
 test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.05)
 max_depth = st.sidebar.slider("의사결정나무 max_depth", 2, 10, 4, 1)
 
+st.sidebar.divider()
+st.sidebar.markdown("**📂 새 데이터 업로드 (선택)**")
+st.sidebar.caption("파일을 올리지 않으면 기본 데이터로 분석합니다.")
+uploaded_cust = st.sidebar.file_uploader("고객 RFM 데이터 (customers.csv 양식)", type=["csv"])
+uploaded_retail = st.sidebar.file_uploader("주문 데이터 (clean_retail.csv 양식)", type=["csv"])
+
+# 기본 데이터 먼저 로드
+try:
+    default_cust_df, default_retail_df = load_default_data()
+except FileNotFoundError:
+    st.error("같은 폴더에 customers.csv와 clean_retail.csv 파일이 있는지 확인해 주세요.")
+    st.stop()
+
+# 업로드 여부에 따라 데이터 교체
+required_cust_cols = {'Recency', 'Frequency', 'Monetary', 'TotalQuantity', 'UniqueItems', 'AvgUnitPrice', 'AvgOrderValue', 'Repurchase'}
+required_retail_cols = {'InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice'}
+
+if uploaded_cust is not None:
+    temp_cust = pd.read_csv(uploaded_cust)
+    if required_cust_cols.issubset(temp_cust.columns):
+        cust_df = temp_cust
+        cust_source = f"업로드 파일 ({uploaded_cust.name})"
+    else:
+        st.sidebar.error("customers.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+        cust_df = default_cust_df
+        cust_source = "기본 데이터 (customers.csv)"
+else:
+    cust_df = default_cust_df
+    cust_source = "기본 데이터 (customers.csv)"
+
+if uploaded_retail is not None:
+    temp_retail = pd.read_csv(uploaded_retail)
+    if required_retail_cols.issubset(temp_retail.columns):
+        temp_retail["InvoiceDate"] = pd.to_datetime(temp_retail["InvoiceDate"])
+        retail_df = temp_retail
+        retail_source = f"업로드 파일 ({uploaded_retail.name})"
+    else:
+        st.sidebar.error("clean_retail.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+        retail_df = default_retail_df
+        retail_source = "기본 데이터 (clean_retail.csv)"
+else:
+    retail_df = default_retail_df
+    retail_source = "기본 데이터 (clean_retail.csv)"
+
 models, res_df, roc_data, feature_cols, scaler = train_models(cust_df, test_size, max_depth)
 
 # ---------------------------------------------------------
@@ -404,6 +442,7 @@ if menu == "1. 대시보드 & 프로젝트 소개":
         '<div class="main-title">🛒 SmartCart AI: 재구매 예측 & 장바구니 묶음 추천 플랫폼</div>',
         unsafe_allow_html=True
     )
+    st.caption(f"현재 분석 데이터: {cust_source}  |  {retail_source}")
 
     st.markdown(
         """
@@ -487,7 +526,6 @@ elif menu == "3. 재구매 예측 (분류 3종)":
     col1, col2 = st.columns(2)
     with col1:
         st.subheader("2) ROC 곡선 비교")
-        # 색상이 확 구분되는 팔레트 (파랑 / 빨강 / 초록)
         color_palette = ["#1F77B4", "#D62728", "#2CA02C"]
         fig, ax = plt.subplots(figsize=(6, 4.5))
         for (name, (fpr, tpr, auc_val)), color in zip(roc_data.items(), color_palette):
