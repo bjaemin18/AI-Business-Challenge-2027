@@ -187,8 +187,17 @@ def check_password():
 check_password()
 
 # ---------------------------------------------------------
-# 1. 기본 데이터 로드 & 자동 매핑/전처리 함수
+# 1. CSV 인코딩 자동 감지 로드 & 자동 매핑/전처리 함수
 # ---------------------------------------------------------
+def read_csv_auto(uploaded_file):
+    for enc in ["utf-8", "utf-8-sig", "cp949", "latin1"]:
+        try:
+            uploaded_file.seek(0)
+            return pd.read_csv(uploaded_file, encoding=enc)
+        except UnicodeDecodeError:
+            continue
+    return None
+
 @st.cache_data
 def load_default_data():
     cust = pd.read_csv("customers.csv")
@@ -372,7 +381,11 @@ data_status = "기본 데이터 (customers.csv / clean_retail.csv)"
 if data_mode == "원본 주문 CSV 업로드 (자동 매핑/전처리)":
     raw_file = st.sidebar.file_uploader("원본 주문 데이터 CSV", type=["csv"])
     if raw_file is not None:
-        raw_df = pd.read_csv(raw_file)
+        raw_df = read_csv_auto(raw_file)
+        if raw_df is None:
+            st.sidebar.error("파일 인코딩을 읽을 수 없습니다. UTF-8로 저장된 CSV를 올려주세요.")
+            st.stop()
+
         cols = list(raw_df.columns)
 
         st.sidebar.markdown("**🔗 컬럼 연결 (자동 추천)**")
@@ -415,21 +428,21 @@ elif data_mode == "전처리 완료 CSV 업로드":
     required_retail_cols = {'InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice'}
 
     if uploaded_cust is not None:
-        temp_cust = pd.read_csv(uploaded_cust)
-        if required_cust_cols.issubset(temp_cust.columns):
+        temp_cust = read_csv_auto(uploaded_cust)
+        if temp_cust is not None and required_cust_cols.issubset(temp_cust.columns):
             cust_df = temp_cust
             data_status = f"업로드 파일 ({uploaded_cust.name})"
         else:
-            st.sidebar.error("customers.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+            st.sidebar.error("customers.csv 인코딩 오류 또는 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
 
     if uploaded_retail is not None:
-        temp_retail = pd.read_csv(uploaded_retail)
-        if required_retail_cols.issubset(temp_retail.columns):
+        temp_retail = read_csv_auto(uploaded_retail)
+        if temp_retail is not None and required_retail_cols.issubset(temp_retail.columns):
             temp_retail["InvoiceDate"] = pd.to_datetime(temp_retail["InvoiceDate"])
             retail_df = temp_retail
             data_status += f" / {uploaded_retail.name}"
         else:
-            st.sidebar.error("clean_retail.csv 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+            st.sidebar.error("clean_retail.csv 인코딩 오류 또는 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
 
 # [2] 메뉴 선택
 st.sidebar.divider()
