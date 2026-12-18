@@ -543,7 +543,7 @@ elif menu == "4. 장바구니 묶음 추천 (연관분석)":
         matched = rules[rules["antecedents"] == selected].head(3)
 
         for idx, row in matched.iterrows():
-            st.info(
+            st.success(
                 f"추천 상품: {row['consequents']}  |  "
                 f"신뢰도: {row['confidence']:.2f}  ·  향상도(Lift): {row['lift']:.2f}"
             )
