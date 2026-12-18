@@ -6,7 +6,7 @@ import seaborn as sns
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.tree import DecisionTreeClassifier, plot_tree
 from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 from sklearn.metrics import (
@@ -588,7 +588,7 @@ elif menu == "2. 데이터 탐색 (EDA)":
         st.dataframe(style_white_table(cust_df.head(10)), use_container_width=True)
 
 # ---------------------------------------------------------
-# 페이지 3: 재구매 예측 (분류 3종) + 정오행렬 히트맵
+# 페이지 3: 재구매 예측 (분류 3종) + 정오행렬 + plot_tree
 # ---------------------------------------------------------
 elif menu == "3. 재구매 예측 (분류 3종)":
     st.title("🤖 고객 재구매 예측 모델 비교 (분류 3종)")
@@ -650,6 +650,23 @@ elif menu == "3. 재구매 예측 (분류 3종)":
             ax_cm.set_ylabel("Actual")
             plt.tight_layout()
             st.pyplot(fig_cm)
+
+    # [2순위 추가] 의사결정나무 plot_tree 시각화
+    st.divider()
+    st.subheader(f"6) 의사결정나무 분기 규칙 시각화 (max_depth={max_depth})")
+    st.caption("어떤 조건(if-then)에 해당하는 고객이 재구매(1) 또는 미구매(0)로 분류되는지 직관적으로 확인할 수 있습니다.")
+    fig_tree, ax_tree = plt.subplots(figsize=(18, 8))
+    plot_tree(
+        dt_model,
+        feature_names=feature_cols,
+        class_names=["No(0)", "Yes(1)"],
+        filled=True,
+        rounded=True,
+        fontsize=8,
+        ax=ax_tree
+    )
+    plt.tight_layout()
+    st.pyplot(fig_tree)
 
 # ---------------------------------------------------------
 # 페이지 4: 장바구니 묶음 추천 (연관분석)
@@ -715,7 +732,7 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
     m3.metric("예상 순수익", f"£ {net_profit:,.0f}")
     m4.metric("예상 ROI", f"{roi:,.1f}%")
 
-    # [1순위 추가] 최적 Cut-off 자동 추천 & ROI(순수익) 곡선 그래프
+    # 최적 Cut-off 자동 추천 & ROI(순수익) 곡선 그래프
     st.divider()
     st.subheader("📈 최적 Cut-off 자동 추천 & 예상 순수익 곡선")
 
