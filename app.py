@@ -428,6 +428,25 @@ if data_mode == "원본 주문 CSV 업로드 (자동 매핑/전처리)":
             retail_df = st.session_state["custom_retail"]
             data_status = f"원본 자동 매핑 완료 ({st.session_state['custom_name']})"
 
+            # [추가 기능 4] 전처리 완료된 CSV 다운로드 버튼
+            st.sidebar.caption("📥 전처리 완료 데이터 다운로드")
+            dl_cust_csv = cust_df.to_csv(index=False).encode("utf-8-sig")
+            dl_retail_csv = retail_df.to_csv(index=False).encode("utf-8-sig")
+            st.sidebar.download_button(
+                label="customers.csv 저장",
+                data=dl_cust_csv,
+                file_name="customers_preprocessed.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+            st.sidebar.download_button(
+                label="clean_retail.csv 저장",
+                data=dl_retail_csv,
+                file_name="clean_retail_preprocessed.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+
 elif data_mode == "전처리 완료 CSV 업로드":
     uploaded_cust = st.sidebar.file_uploader("customers.csv 양식", type=["csv"])
     uploaded_retail = st.sidebar.file_uploader("clean_retail.csv 양식", type=["csv"])
@@ -518,7 +537,7 @@ if menu == "1. 대시보드 & 프로젝트 소개":
     )
 
 # ---------------------------------------------------------
-# 페이지 2: 데이터 탐색 (EDA) + [추가 기능 2-1] 상관관계 히트맵
+# 페이지 2: 데이터 탐색 (EDA) + 상관관계 히트맵
 # ---------------------------------------------------------
 elif menu == "2. 데이터 탐색 (EDA)":
     st.title("📊 데이터 탐색 및 시각화 (EDA)")
@@ -570,7 +589,7 @@ elif menu == "2. 데이터 탐색 (EDA)":
         st.dataframe(style_white_table(cust_df.head(10)), use_container_width=True)
 
 # ---------------------------------------------------------
-# 페이지 3: 재구매 예측 (분류 3종) + [추가 기능 2-2] 정오행렬 히트맵
+# 페이지 3: 재구매 예측 (분류 3종) + 정오행렬 히트맵
 # ---------------------------------------------------------
 elif menu == "3. 재구매 예측 (분류 3종)":
     st.title("🤖 고객 재구매 예측 모델 비교 (분류 3종)")
@@ -712,7 +731,6 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
         mime="text/csv"
     )
 
-    # [추가 기능 1] 개별 고객 1명 실시간 재구매 예측기
     st.divider()
     st.subheader("🎯 개별 고객 1명 재구매 예측 시뮬레이터")
     st.caption(f"현재 선택된 모델({selected_model_name})과 판정 기준값(cut-off={cutoff})으로 단일 고객의 재구매 확률을 즉시 예측합니다.")
