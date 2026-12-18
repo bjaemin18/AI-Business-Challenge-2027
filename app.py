@@ -111,12 +111,13 @@ st.markdown(
     div[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within {
         border-color: #2E6DA4 !important;
     }
-    /* 사이드바 토글(expander) 깔끔한 하얀 카드 느낌 */
+    /* 사이드바 컬럼 연결 토글(expander) 깔끔한 하얀 카드 스타일 */
     section[data-testid="stSidebar"] details {
         background-color: #FFFFFF;
         border: 1px solid #CFE0F2;
         border-radius: 10px;
         padding: 4px 10px;
+        margin-top: 8px;
         margin-bottom: 10px;
     }
     section[data-testid="stSidebar"] details summary {
@@ -363,10 +364,22 @@ def run_apriori(df, min_support=0.02, min_confidence=0.3):
     return rules
 
 # ---------------------------------------------------------
-# 4. 사이드바 구성 (토글로 깔끔하게 접기/펼치기 가능)
+# 4. 사이드바 구성 (컬럼 연결 부분만 토글로 접기/펼치기)
 # ---------------------------------------------------------
 st.sidebar.title("🛒 SmartCart AI")
 st.sidebar.caption("이커머스 재구매 예측 & 장바구니 추천")
+
+# [1] 데이터 소스 선택 (항상 펼쳐짐)
+st.sidebar.markdown("**📂 데이터 소스 선택**")
+data_mode = st.sidebar.radio(
+    "업로드 방식",
+    [
+        "기본 데이터 사용",
+        "원본 주문 CSV 업로드 (자동 매핑/전처리)",
+        "전처리 완료 CSV 업로드"
+    ],
+    label_visibility="collapsed"
+)
 
 try:
     default_cust_df, default_retail_df = load_default_data()
@@ -378,29 +391,18 @@ cust_df = default_cust_df
 retail_df = default_retail_df
 data_status = "기본 데이터 (customers.csv / clean_retail.csv)"
 
-# [1] 데이터 소스 선택 (토글형 expander — 기본 접힘/펼침 선택 가능)
-with st.sidebar.expander("📂 데이터 소스 선택", expanded=False):
-    data_mode = st.radio(
-        "업로드 방식",
-        [
-            "기본 데이터 사용",
-            "원본 주문 CSV 업로드 (자동 매핑/전처리)",
-            "전처리 완료 CSV 업로드"
-        ],
-        label_visibility="collapsed"
-    )
+if data_mode == "원본 주문 CSV 업로드 (자동 매핑/전처리)":
+    raw_file = st.sidebar.file_uploader("원본 주문 데이터 CSV", type=["csv"])
+    if raw_file is not None:
+        raw_df = read_csv_auto(raw_file)
+        if raw_df is None:
+            st.sidebar.error("파일 인코딩을 읽을 수 없습니다. UTF-8로 저장된 CSV를 올려주세요.")
+            st.stop()
 
-    if data_mode == "원본 주문 CSV 업로드 (자동 매핑/전처리)":
-        raw_file = st.file_uploader("원본 주문 데이터 CSV", type=["csv"])
-        if raw_file is not None:
-            raw_df = read_csv_auto(raw_file)
-            if raw_df is None:
-                st.error("파일 인코딩을 읽을 수 없습니다. UTF-8로 저장된 CSV를 올려주세요.")
-                st.stop()
+        cols = list(raw_df.columns)
 
-            cols = list(raw_df.columns)
-
-            st.markdown("**🔗 컬럼 연결 (자동 추천)**")
+        # 컬럼 연결 부분만 토글(expander)로 접고 펼칠 수 있게 구성
+        with st.sidebar.expander("🔗 컬럼 연결 (자동 추천)", expanded=False):
             c_inv = st.selectbox("주문번호 열", cols, index=guess_col_index(cols, ["invoice", "order", "주문", "영수증"]))
             c_desc = st.selectbox("상품명 열", cols, index=guess_col_index(cols, ["desc", "item", "product", "상품", "품목"]))
             c_qty = st.selectbox("수량 열", cols, index=guess_col_index(cols, ["qty", "quant", "수량", "개수"]))
@@ -408,53 +410,53 @@ with st.sidebar.expander("📂 데이터 소스 선택", expanded=False):
             c_price = st.selectbox("단가 열", cols, index=guess_col_index(cols, ["price", "cost", "단가", "가격", "금액"]))
             c_cust = st.selectbox("고객ID 열", cols, index=guess_col_index(cols, ["cust", "user", "member", "고객", "회원", "id"]))
 
-            if st.button("🔄 매핑 적용 & 분석 시작", use_container_width=True):
-                mapped_df = raw_df.rename(columns={
-                    c_inv: 'InvoiceNo',
-                    c_desc: 'Description',
-                    c_qty: 'Quantity',
-                    c_date: 'InvoiceDate',
-                    c_price: 'UnitPrice',
-                    c_cust: 'CustomerID'
-                })
-                with st.spinner("자동 전처리 및 모델 재학습 중..."):
-                    new_cust, new_retail, err = auto_preprocess_raw(mapped_df)
-                if err:
-                    st.error(err)
-                else:
-                    st.session_state["custom_cust"] = new_cust
-                    st.session_state["custom_retail"] = new_retail
-                    st.session_state["custom_name"] = raw_file.name
-                    st.success(f"완료! 고객 {len(new_cust):,}명 / 주문 {new_retail['InvoiceNo'].nunique():,}건")
-
-    elif data_mode == "전처리 완료 CSV 업로드":
-        uploaded_cust = st.file_uploader("customers.csv 양식", type=["csv"])
-        uploaded_retail = st.file_uploader("clean_retail.csv 양식", type=["csv"])
-
-        required_cust_cols = {'Recency', 'Frequency', 'Monetary', 'TotalQuantity', 'UniqueItems', 'AvgUnitPrice', 'AvgOrderValue', 'Repurchase'}
-        required_retail_cols = {'InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice'}
-
-        if uploaded_cust is not None:
-            temp_cust = read_csv_auto(uploaded_cust)
-            if temp_cust is not None and required_cust_cols.issubset(temp_cust.columns):
-                st.session_state["custom_cust"] = temp_cust
-                st.session_state["custom_name"] = uploaded_cust.name
+        if st.sidebar.button("🔄 매핑 적용 & 분석 시작", use_container_width=True):
+            mapped_df = raw_df.rename(columns={
+                c_inv: 'InvoiceNo',
+                c_desc: 'Description',
+                c_qty: 'Quantity',
+                c_date: 'InvoiceDate',
+                c_price: 'UnitPrice',
+                c_cust: 'CustomerID'
+            })
+            with st.spinner("자동 전처리 및 모델 재학습 중..."):
+                new_cust, new_retail, err = auto_preprocess_raw(mapped_df)
+            if err:
+                st.sidebar.error(err)
             else:
-                st.error("customers.csv 인코딩 오류 또는 필수 컬럼이 부족합니다.")
+                st.session_state["custom_cust"] = new_cust
+                st.session_state["custom_retail"] = new_retail
+                st.session_state["custom_name"] = raw_file.name
+                st.sidebar.success(f"완료! 고객 {len(new_cust):,}명 / 주문 {new_retail['InvoiceNo'].nunique():,}건")
 
-        if uploaded_retail is not None:
-            temp_retail = read_csv_auto(uploaded_retail)
-            if temp_retail is not None and required_retail_cols.issubset(temp_retail.columns):
-                temp_retail["InvoiceDate"] = pd.to_datetime(temp_retail["InvoiceDate"])
-                st.session_state["custom_retail"] = temp_retail
-            else:
-                st.error("clean_retail.csv 인코딩 오류 또는 필수 컬럼이 부족합니다.")
+        if "custom_cust" in st.session_state:
+            cust_df = st.session_state["custom_cust"]
+            retail_df = st.session_state["custom_retail"]
+            data_status = f"원본 자동 매핑 완료 ({st.session_state['custom_name']})"
 
-# 토글이 닫혀 있어도 업로드된 데이터가 계속 유지되도록 반영
-if data_mode != "기본 데이터 사용" and "custom_cust" in st.session_state:
-    cust_df = st.session_state["custom_cust"]
-    retail_df = st.session_state.get("custom_retail", default_retail_df)
-    data_status = f"업로드/자동 매핑 완료 ({st.session_state.get('custom_name', 'custom.csv')})"
+elif data_mode == "전처리 완료 CSV 업로드":
+    uploaded_cust = st.sidebar.file_uploader("customers.csv 양식", type=["csv"])
+    uploaded_retail = st.sidebar.file_uploader("clean_retail.csv 양식", type=["csv"])
+
+    required_cust_cols = {'Recency', 'Frequency', 'Monetary', 'TotalQuantity', 'UniqueItems', 'AvgUnitPrice', 'AvgOrderValue', 'Repurchase'}
+    required_retail_cols = {'InvoiceNo', 'Description', 'InvoiceDate', 'TotalPrice'}
+
+    if uploaded_cust is not None:
+        temp_cust = read_csv_auto(uploaded_cust)
+        if temp_cust is not None and required_cust_cols.issubset(temp_cust.columns):
+            cust_df = temp_cust
+            data_status = f"업로드 파일 ({uploaded_cust.name})"
+        else:
+            st.sidebar.error("customers.csv 인코딩 오류 또는 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
+
+    if uploaded_retail is not None:
+        temp_retail = read_csv_auto(uploaded_retail)
+        if temp_retail is not None and required_retail_cols.issubset(temp_retail.columns):
+            temp_retail["InvoiceDate"] = pd.to_datetime(temp_retail["InvoiceDate"])
+            retail_df = temp_retail
+            data_status += f" / {uploaded_retail.name}"
+        else:
+            st.sidebar.error("clean_retail.csv 인코딩 오류 또는 필수 컬럼이 부족해 기본 데이터를 사용합니다.")
 
 # [2] 메뉴 선택
 st.sidebar.divider()
