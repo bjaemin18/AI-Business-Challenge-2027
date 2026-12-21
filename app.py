@@ -38,7 +38,7 @@ def style_white_table(df, fmt=None):
                 ("background-color", "#EBF2FA"),
                 ("color", "#111111"),
                 ("font-weight", "bold"),
-                ("border-color", "#D9E6F2")
+                ("border-color": "#D9E6F2")
             ]
         },
         {
@@ -46,7 +46,7 @@ def style_white_table(df, fmt=None):
             "props": [
                 ("background-color", "#FFFFFF"),
                 ("color", "#111111"),
-                ("border-color", "#D9E6F2")
+                ("border-color": "#D9E6F2")
             ]
         }
     ])
@@ -513,6 +513,16 @@ menu = st.sidebar.radio(
 )
 
 st.sidebar.divider()
+st.sidebar.markdown("**💱 화폐 단위 설정**")
+currency_label = st.sidebar.selectbox(
+    "화폐 단위",
+    ["£ (영국 파운드)", "₩ (대한민국 원)", "$ (미국 달러)", "€ (유로)", "¥ (일본 엔)"],
+    index=0,
+    label_visibility="collapsed"
+)
+currency_symbol = currency_label.split()[0]
+
+st.sidebar.divider()
 st.sidebar.markdown("**⚙️ 모델 설정 (분류 3종 공통)**")
 test_size = st.sidebar.slider("검증 데이터(Test) 비율", 0.1, 0.4, 0.3, 0.05)
 max_depth = st.sidebar.slider("의사결정나무 max_depth", 2, 10, 4, 1)
@@ -527,7 +537,7 @@ if menu == "1. 대시보드 & 프로젝트 소개":
         '<div class="main-title">🛒 SmartCart AI: 재구매 예측 & 장바구니 묶음 추천 플랫폼</div>',
         unsafe_allow_html=True
     )
-    st.caption(f"현재 분석 데이터: {data_status}")
+    st.caption(f"현재 분석 데이터: {data_status}  |  표시 화폐 단위: {currency_label}")
 
     st.markdown(
         """
@@ -586,7 +596,7 @@ elif menu == "2. 데이터 탐색 (EDA)":
         monthly = retail_df.groupby("Month")["TotalPrice"].sum()
         fig2, ax2 = plt.subplots(figsize=(8, 3.5))
         monthly.plot(kind="line", marker="o", color="#1B4F72", linewidth=2.2, ax=ax2)
-        ax2.set_ylabel("Sales (£)")
+        ax2.set_ylabel(f"Sales ({currency_symbol})")
         ax2.spines["top"].set_visible(False)
         ax2.spines["right"].set_visible(False)
         plt.xticks(rotation=45)
@@ -773,8 +783,20 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
     col1, col2, col3, col4 = st.columns(4)
     selected_model_name = col1.selectbox("사용할 예측 모델", list(models.keys()), index=1)
     cutoff = col2.slider("판정 기준값 (cut-off)", 0.1, 0.9, 0.5, 0.05)
-    coupon_cost = col3.number_input("쿠폰/캠페인 단가 (£)", min_value=1, value=5, step=1)
-    expected_profit = col4.number_input("재구매 성공 시 기대 마진 (£)", min_value=5, value=30, step=5)
+
+    default_coupon = 5000 if currency_symbol in ["₩", "¥"] else 5
+    default_margin = 30000 if currency_symbol in ["₩", "¥"] else 30
+    step_coupon = 1000 if currency_symbol in ["₩", "¥"] else 1
+    step_margin = 5000 if currency_symbol in ["₩", "¥"] else 5
+
+    coupon_cost = col3.number_input(
+        f"쿠폰/캠페인 단가 ({currency_symbol})",
+        min_value=1, value=default_coupon, step=step_coupon
+    )
+    expected_profit = col4.number_input(
+        f"재구매 성공 시 기대 마진 ({currency_symbol})",
+        min_value=1, value=default_margin, step=step_margin
+    )
 
     model, _, X_all = models[selected_model_name]
     probs = model.predict_proba(X_all)[:, 1]
@@ -794,7 +816,7 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("발송 타깃 고객 수", f"{n_target:,} 명")
     m2.metric("예상 재구매 고객", f"{actual_buyers:,} 명")
-    m3.metric("예상 순수익", f"£ {net_profit:,.0f}")
+    m3.metric("예상 순수익", f"{currency_symbol} {net_profit:,.0f}")
     m4.metric("예상 ROI", f"{roi:,.1f}%")
 
     # 최적 Cut-off 자동 추천 & ROI(순수익) 곡선 그래프
@@ -815,18 +837,18 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
     best_profit = float(profits[best_idx])
 
     st.info(
-        f"💡 현재 조건(쿠폰 단가 £{coupon_cost}, 기대 마진 £{expected_profit})에서 "
+        f"💡 현재 조건(쿠폰 단가 {currency_symbol}{coupon_cost:,}, 기대 마진 {currency_symbol}{expected_profit:,})에서 "
         f"예상 순수익이 최대가 되는 **최적 Cut-off는 `{best_cutoff:.2f}`** 이며, "
-        f"예상 최대 순수익은 **£ {best_profit:,.0f}** 입니다."
+        f"예상 최대 순수익은 **{currency_symbol} {best_profit:,.0f}** 입니다."
     )
 
     fig_roi, ax_roi = plt.subplots(figsize=(8.5, 3.8))
-    ax_roi.plot(cutoffs, profits, marker="o", color="#2E6DA4", linewidth=2.2, label="Net Profit (£)")
+    ax_roi.plot(cutoffs, profits, marker="o", color="#2E6DA4", linewidth=2.2, label=f"Net Profit ({currency_symbol})")
     ax_roi.axvline(best_cutoff, color="#D62728", linestyle="--", linewidth=1.8, label=f"Best cut-off ({best_cutoff:.2f})")
     ax_roi.axvline(cutoff, color="#2CA02C", linestyle=":", linewidth=2.0, label=f"Current cut-off ({cutoff:.2f})")
     ax_roi.scatter([best_cutoff], [best_profit], color="#D62728", s=90, zorder=5)
     ax_roi.set_xlabel("Cut-off Threshold")
-    ax_roi.set_ylabel("Expected Net Profit (£)")
+    ax_roi.set_ylabel(f"Expected Net Profit ({currency_symbol})")
     ax_roi.spines["top"].set_visible(False)
     ax_roi.spines["right"].set_visible(False)
     ax_roi.legend()
@@ -884,7 +906,7 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
 <body>
 <div class="container">
   <h1>🛒 SmartCart AI 분석 요약 보고서</h1>
-  <p><strong>분석 데이터:</strong> {data_status}</p>
+  <p><strong>분석 데이터:</strong> {data_status} ({currency_label})</p>
 
   <h2>1. 데이터 요약</h2>
   <div class="grid">
@@ -901,12 +923,12 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
   <div class="grid">
     <div class="card"><div class="label">선택 모델</div><div class="val" style="font-size:14px;">{selected_model_name}</div></div>
     <div class="card"><div class="label">발송 타깃 고객</div><div class="val">{n_target:,} 명</div></div>
-    <div class="card"><div class="label">예상 순수익</div><div class="val">£ {net_profit:,.0f}</div></div>
+    <div class="card"><div class="label">예상 순수익</div><div class="val">{currency_symbol} {net_profit:,.0f}</div></div>
     <div class="card"><div class="label">예상 ROI</div><div class="val">{roi:,.1f}%</div></div>
   </div>
   <div class="highlight">
-    현재 조건(쿠폰 단가 £{coupon_cost}, 기대 마진 £{expected_profit}, 현재 cut-off {cutoff:.2f})에서
-    <strong>최적 Cut-off는 {best_cutoff:.2f}</strong>이며, 예상 최대 순수익은 <strong>£ {best_profit:,.0f}</strong>입니다.
+    현재 조건(쿠폰 단가 {currency_symbol}{coupon_cost:,}, 기대 마진 {currency_symbol}{expected_profit:,}, 현재 cut-off {cutoff:.2f})에서
+    <strong>최적 Cut-off는 {best_cutoff:.2f}</strong>이며, 예상 최대 순수익은 <strong>{currency_symbol} {best_profit:,.0f}</strong>입니다.
   </div>
 
   <h2>4. 장바구니 연관규칙 Top 5 (Apriori)</h2>
@@ -929,18 +951,23 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
     st.subheader("🎯 개별 고객 1명 재구매 예측 시뮬레이터")
     st.caption(f"현재 선택된 모델({selected_model_name})과 판정 기준값(cut-off={cutoff})으로 단일 고객의 재구매 확률을 즉시 예측하고 맞춤 마케팅 액션을 제안합니다.")
 
+    default_monetary = 500000.0 if currency_symbol in ["₩", "¥"] else 500.0
+    default_price = 15000.0 if currency_symbol in ["₩", "¥"] else 3.0
+    step_monetary = 50000.0 if currency_symbol in ["₩", "¥"] else 50.0
+    step_price = 1000.0 if currency_symbol in ["₩", "¥"] else 0.5
+
     i1, i2, i3 = st.columns(3)
     in_recency = i1.number_input("최근 구매 경과일 (Recency, 일)", min_value=0, max_value=3650, value=30, step=5)
     in_freq = i2.number_input("총 구매 횟수 (Frequency, 회)", min_value=1, max_value=500, value=4, step=1)
-    in_monetary = i3.number_input("총 구매 금액 (Monetary, £)", min_value=1.0, value=500.0, step=50.0)
+    in_monetary = i3.number_input(f"총 구매 금액 (Monetary, {currency_symbol})", min_value=1.0, value=default_monetary, step=step_monetary)
 
     i4, i5, i6 = st.columns(3)
     in_qty = i4.number_input("총 구매 수량 (TotalQuantity, 개)", min_value=1, value=50, step=5)
     in_unique = i5.number_input("구매 상품 종류 수 (UniqueItems, 개)", min_value=1, value=15, step=1)
-    in_price = i6.number_input("평균 단가 (AvgUnitPrice, £)", min_value=0.1, value=3.0, step=0.5)
+    in_price = i6.number_input(f"평균 단가 (AvgUnitPrice, {currency_symbol})", min_value=0.1, value=default_price, step=step_price)
 
     in_aov = in_monetary / in_freq
-    st.caption(f"자동 계산된 객단가(AvgOrderValue): £ {in_aov:,.2f}")
+    st.caption(f"자동 계산된 객단가(AvgOrderValue): {currency_symbol} {in_aov:,.2f}")
 
     if st.button("🔮 이 고객의 재구매 확률 예측하기", use_container_width=True):
         one_df = pd.DataFrame([{
@@ -955,8 +982,9 @@ elif menu == "5. 마케팅 ROI 시뮬레이터":
         one_input = one_df if selected_model_name == "Decision Tree" else scaler.transform(one_df)
         prob_one = float(model.predict_proba(one_input)[0, 1])
 
+        vip_threshold = 1000000 if currency_symbol in ["₩", "¥"] else 1000
         if prob_one >= cutoff:
-            if in_monetary >= 1000 or in_freq >= 6:
+            if in_monetary >= vip_threshold or in_freq >= 6:
                 action_msg = "VIP 감사 리워드 또는 연관 상품(4번 메뉴) 프리미엄 번들 업셀링을 권장합니다."
             else:
                 action_msg = "장바구니 연관 상품(4번 메뉴)과 함께 할인 쿠폰을 발송해 객단가를 높이세요."
